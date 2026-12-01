@@ -32,6 +32,14 @@ interface StaffDashboardData {
     roleDisplayName: string;
     permissions: string[];
   };
+  modelIntegration?: {
+    modelProvider: string;
+    modelName: string;
+    modelBaseUrl: string;
+    hasSavedKey: boolean;
+    maskedKey: string | null;
+    envConfiguredProviders: string[];
+  } | null;
   restaurant: {
     id: string;
     slug: string;
@@ -180,6 +188,10 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
   const [assistedSessionId, setAssistedSessionId] = useState("");
   const [assistedItemId, setAssistedItemId] = useState("");
   const [assistedQty, setAssistedQty] = useState(1);
+  const [modelProvider, setModelProvider] = useState("");
+  const [modelName, setModelName] = useState("");
+  const [modelBaseUrl, setModelBaseUrl] = useState("");
+  const [modelApiKeyInput, setModelApiKeyInput] = useState("");
 
   const loadDashboard = useCallback(async () => {
     try {
@@ -192,6 +204,11 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
       const data = (await res.json()) as StaffDashboardData;
       setDashboard(data);
       setLoading(false);
+      if (data.modelIntegration) {
+        setModelProvider((prev) => prev || data.modelIntegration!.modelProvider);
+        setModelName((prev) => prev || data.modelIntegration!.modelName);
+        setModelBaseUrl((prev) => prev || data.modelIntegration!.modelBaseUrl);
+      }
 
       if (!assistedSessionId && data.tables) {
         const openTbl = data.tables.find((t) => t.activeSessionId && t.sessionStatus === "open");
@@ -1218,6 +1235,143 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                   />
                 </label>
               </div>
+
+              <h3 className="font-display mt-6 text-base font-semibold text-[#24231F]">
+                Model &amp; External API Keys (Optional)
+              </h3>
+              <p className="mt-1 text-xs text-[#5C5850]">
+                Store any free-tier, local, or custom model API key in server settings (never
+                hardcoded or exposed to guests). You can also set keys in <code>.env.local</code>.
+              </p>
+              {dashboard.modelIntegration?.hasSavedKey && (
+                <p className="mt-2 text-xs font-semibold text-[#2E6B47]">
+                  Saved key: <span className="font-mono">{dashboard.modelIntegration.maskedKey}</span>
+                </p>
+              )}
+              {dashboard.modelIntegration &&
+                dashboard.modelIntegration.envConfiguredProviders.length > 0 && (
+                  <p className="mt-1 text-xs text-[#5C5850]">
+                    Active in <code>.env.local</code>:{" "}
+                    {dashboard.modelIntegration.envConfiguredProviders.join(", ")}
+                  </p>
+                )}
+              <form
+                className="mt-3 space-y-2.5 text-xs"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  const ok = await postAction(
+                    "/api/staff/config",
+                    {
+                      kind: "model_config_update",
+                      modelProvider,
+                      modelName,
+                      modelBaseUrl,
+                      modelApiKey: modelApiKeyInput,
+                    },
+                    "Model & API key settings saved."
+                  );
+                  if (ok) setModelApiKeyInput("");
+                }}
+              >
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="model-provider" className="block font-medium text-[#5C5850]">
+                      Provider
+                    </label>
+                    <select
+                      id="model-provider"
+                      value={modelProvider}
+                      onChange={(e) => setModelProvider(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-2.5 text-xs"
+                    >
+                      <option value="">Any / Custom Provider</option>
+                      <option value="groq">Groq (Free tier)</option>
+                      <option value="gemini">Google Gemini (Free tier)</option>
+                      <option value="huggingface">Hugging Face (Free tier)</option>
+                      <option value="openrouter">OpenRouter (Free models)</option>
+                      <option value="mistral">Mistral (Free tier)</option>
+                      <option value="cohere">Cohere (Free tier)</option>
+                      <option value="ollama">Ollama (Local free)</option>
+                      <option value="sarvam">Sarvam</option>
+                      <option value="openai">OpenAI</option>
+                      <option value="anthropic">Anthropic</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="model-name" className="block font-medium text-[#5C5850]">
+                      Model ID (optional)
+                    </label>
+                    <input
+                      id="model-name"
+                      type="text"
+                      placeholder="e.g. llama-3.3-70b, gemini-2.5-flash"
+                      value={modelName}
+                      onChange={(e) => setModelName(e.target.value)}
+                      className="mt-1 min-h-9 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-2.5 text-xs"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="model-api-key" className="block font-medium text-[#5C5850]">
+                    API Key (paste any model key)
+                  </label>
+                  <input
+                    id="model-api-key"
+                    type="password"
+                    autoComplete="off"
+                    placeholder={
+                      dashboard.modelIntegration?.hasSavedKey
+                        ? "Leave blank to keep existing saved key, or paste new key"
+                        : "Paste any model API key here..."
+                    }
+                    value={modelApiKeyInput}
+                    onChange={(e) => setModelApiKeyInput(e.target.value)}
+                    className="mt-1 min-h-9 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-2.5 text-xs"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="model-base-url" className="block font-medium text-[#5C5850]">
+                    Custom Base URL (optional, e.g. Ollama / OpenAI-compatible)
+                  </label>
+                  <input
+                    id="model-base-url"
+                    type="url"
+                    placeholder="e.g. http://localhost:11434/v1"
+                    value={modelBaseUrl}
+                    onChange={(e) => setModelBaseUrl(e.target.value)}
+                    className="mt-1 min-h-9 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-2.5 text-xs"
+                  />
+                </div>
+                <div className="flex items-center gap-2 pt-1">
+                  <button
+                    type="submit"
+                    className="min-h-9 rounded-lg bg-[#24231F] px-3.5 text-xs font-semibold text-white"
+                  >
+                    Save Model Settings
+                  </button>
+                  {dashboard.modelIntegration?.hasSavedKey && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void postAction(
+                          "/api/staff/config",
+                          {
+                            kind: "model_config_update",
+                            modelProvider,
+                            modelName,
+                            modelBaseUrl,
+                            clearKey: true,
+                          },
+                          "Saved API key cleared."
+                        )
+                      }
+                      className="min-h-9 rounded-lg border border-[#CFC5AA] px-3 text-xs font-semibold text-[#A33D27]"
+                    >
+                      Clear Key
+                    </button>
+                  )}
+                </div>
+              </form>
 
               <h3 className="font-display mt-6 text-base font-semibold text-[#24231F]">
                 Assistance Options

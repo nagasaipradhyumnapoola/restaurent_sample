@@ -105,6 +105,55 @@ export async function POST(request: Request) {
       return jsonOk({ updated: true });
     }
 
+    if (kind === "model_config_update") {
+      const staff = await requireStaffPermission("menu:manage");
+      const modelProvider = String(body?.modelProvider ?? "").trim().slice(0, 64);
+      const modelName = String(body?.modelName ?? "").trim().slice(0, 128);
+      const modelBaseUrl = String(body?.modelBaseUrl ?? "").trim().slice(0, 256);
+      const modelApiKey = String(body?.modelApiKey ?? "").trim().slice(0, 512);
+      const clearKey = Boolean(body?.clearKey);
+
+      withTransaction((tx) => {
+        const existing = tx
+          .prepare(`SELECT model_api_key FROM restaurant_integrations WHERE restaurant_id = ?`)
+          .get(staff.restaurantId) as { model_api_key: string } | undefined;
+
+        const nextKey = clearKey ? "" : modelApiKey || existing?.model_api_key || "";
+
+        tx.prepare(
+          `INSERT INTO restaurant_integrations (
+            restaurant_id, model_provider, model_name, model_api_key, model_base_url, updated_by_staff_id, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, datetime('now'))
+          ON CONFLICT(restaurant_id) DO UPDATE SET
+            model_provider = excluded.model_provider,
+            model_name = excluded.model_name,
+            model_api_key = excluded.model_api_key,
+            model_base_url = excluded.model_base_url,
+            updated_by_staff_id = excluded.updated_by_staff_id,
+            updated_at = datetime('now')`
+        ).run(
+          staff.restaurantId,
+          modelProvider,
+          modelName,
+          nextKey,
+          modelBaseUrl,
+          staff.staffId
+        );
+
+        writeAuditLog(tx, {
+          restaurantId: staff.restaurantId,
+          actorType: "staff",
+          actorId: staff.staffId,
+          action: clearKey ? "integrations.model_key_cleared" : "integrations.model_updated",
+          entityType: "restaurant_integrations",
+          entityId: staff.restaurantId,
+          metadata: { modelProvider, hasKey: Boolean(nextKey) },
+        });
+      });
+
+      return jsonOk({ updated: true });
+    }
+
     if (kind === "rotate_qr") {
       const staff = await requireStaffPermission("qr:manage");
       const tableId = body?.tableId as string;

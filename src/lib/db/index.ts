@@ -10,14 +10,17 @@ const globalForDb = globalThis as unknown as {
 };
 
 function resolveDbPath(): string {
-  if (process.env.DATABASE_PATH) {
-    return process.env.DATABASE_PATH;
+  const target = process.env.DATABASE_PATH
+    ? path.resolve(process.cwd(), process.env.DATABASE_PATH)
+    : path.join(process.cwd(), ".data", "table-assisst.db");
+  if (process.env.DATABASE_PATH === ":memory:") {
+    return ":memory:";
   }
-  const dataDir = path.join(process.cwd(), ".data");
-  if (!fs.existsSync(dataDir)) {
-    fs.mkdirSync(dataDir, { recursive: true });
+  const parentDir = path.dirname(target);
+  if (!fs.existsSync(parentDir)) {
+    fs.mkdirSync(parentDir, { recursive: true });
   }
-  return path.join(dataDir, "table-assisst.db");
+  return target;
 }
 
 export function getDb(): DatabaseSync {
