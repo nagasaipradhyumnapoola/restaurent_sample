@@ -5,8 +5,10 @@
   "main": "index.js",
   "scripts": {
     "dev": "next dev",
+    "dev:wifi": "node scripts/start-wifi.mjs --dev",
     "build": "next build",
     "start": "next start",
+    "start:wifi": "node scripts/start-wifi.mjs",
     "lint": "next lint",
     "test": "vitest run",
     "test:e2e": "playwright test",
