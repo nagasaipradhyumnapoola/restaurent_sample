@@ -7,6 +7,10 @@ out/
 *.db-shm
 .env
 .env.local
+.env.*.local
+*.key
+*.pem
+api-keys.*
 playwright-report/
 test-results/
 tsconfig.tsbuildinfo

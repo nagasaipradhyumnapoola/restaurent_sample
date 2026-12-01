@@ -1,9 +1,17 @@
 import crypto from "node:crypto";
 
-const DEFAULT_DEV_SECRET = "table-assisst-local-dev-secret-change-in-prod-2026";
+const globalForSecret = globalThis as unknown as {
+  __taEphemeralSecret?: string;
+};
 
 function getSecret(): string {
-  return process.env.SESSION_SECRET || DEFAULT_DEV_SECRET;
+  if (process.env.SESSION_SECRET) {
+    return process.env.SESSION_SECRET;
+  }
+  if (!globalForSecret.__taEphemeralSecret) {
+    globalForSecret.__taEphemeralSecret = crypto.randomBytes(32).toString("hex");
+  }
+  return globalForSecret.__taEphemeralSecret;
 }
 
 export function generateId(prefix: string): string {
