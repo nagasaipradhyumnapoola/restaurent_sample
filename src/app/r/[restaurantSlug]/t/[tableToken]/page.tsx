@@ -48,11 +48,9 @@ export default async function TableEntryPage({
 
   if (!qrRow || qrRow.qr_active !== 1 || qrRow.table_active !== 1) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-8">
-        <div className="rounded-2xl border border-[#E5DEC9] bg-[#FFFFFF] p-6 text-center">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#A33D27]/10 text-[#A33D27]">
-            <AlertTriangle className="h-6 w-6" aria-hidden="true" />
-          </span>
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-8">
+        <div className="text-center">
+          <AlertTriangle className="mx-auto h-7 w-7 text-[#A33D27]" aria-hidden="true" />
           <h1 className="font-display mt-4 text-2xl font-semibold text-[#24231F]">
             Table QR Not Recognised
           </h1>
@@ -62,7 +60,7 @@ export default async function TableEntryPage({
           </p>
           <Link
             href="/"
-            className="mt-5 inline-flex min-h-11 items-center justify-center rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-4 text-sm font-semibold text-[#24231F]"
+            className="mt-6 inline-flex min-h-11 items-center justify-center px-4 text-sm font-semibold text-[#A33D27] underline decoration-[#CFC5AA] underline-offset-4"
           >
             Back to pilot overview
           </Link>
@@ -84,26 +82,24 @@ export default async function TableEntryPage({
 
   if (!activeSession) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-8">
-        <div className="rounded-2xl border border-[#E5DEC9] bg-[#FFFFFF] p-6">
-          <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2E6B47]">
-              <VegMark className="h-3.5 w-3.5" />
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-8">
+        <div>
+          <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em]">
+            <span className="inline-flex items-center gap-1.5 text-[#2E6B47]">
+              <VegMark className="h-3 w-3" />
               Pure Vegetarian
             </span>
-            <span className="rounded-full bg-[#F3EFE6] px-3 py-1 text-xs font-semibold text-[#24231F]">
-              {qrRow.table_label}
-            </span>
+            <span className="text-[#A33D27]">{qrRow.table_label}</span>
           </div>
 
-          <h1 className="font-display mt-3 text-2xl font-semibold text-[#24231F]">
+          <h1 className="font-display mt-4 text-3xl font-semibold text-[#24231F]">
             {restaurant.name}
           </h1>
-          <p className="mt-0.5 text-xs text-[#5C5850]">
+          <p className="mt-1 text-xs text-[#5C5850]">
             {restaurant.branch.addressLine}, {restaurant.branch.city}
           </p>
 
-          <div className="mt-5 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-4">
+          <div className="mt-6 border-t border-[#E8E2D5] pt-5">
             <div className="flex items-start gap-2.5">
               <Clock className="mt-0.5 h-5 w-5 shrink-0 text-[#A33D27]" aria-hidden="true" />
               <div>
@@ -121,7 +117,7 @@ export default async function TableEntryPage({
 
           <a
             href={`/r/${restaurantSlug}/t/${tableToken}`}
-            className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white hover:bg-[#8C3320]"
+            className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white hover:bg-[#8C3320]"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Check again</span>

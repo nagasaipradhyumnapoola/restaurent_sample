@@ -29,53 +29,51 @@ interface Props {
   }) => Promise<{ ok: boolean; error?: string }>;
 }
 
-function StatusBadge({ status }: { status: OrderStatus }) {
+function StatusLabel({ status }: { status: OrderStatus }) {
   const config: Record<
     OrderStatus,
     { label: string; classes: string; icon: React.ReactNode }
   > = {
     awaiting_approval: {
       label: "Awaiting staff approval",
-      classes: "border-[#B45309]/35 bg-[#FEF3C7] text-[#92400E]",
+      classes: "text-[#92400E]",
       icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
     },
     accepted: {
       label: "Accepted",
-      classes: "border-[#2E6B47]/35 bg-[#2E6B47]/10 text-[#2E6B47]",
+      classes: "text-[#2E6B47]",
       icon: <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />,
     },
     preparing: {
       label: "Preparing in kitchen",
-      classes: "border-[#A33D27]/35 bg-[#A33D27]/10 text-[#A33D27]",
+      classes: "text-[#A33D27]",
       icon: <ChefHat className="h-3.5 w-3.5" aria-hidden="true" />,
     },
     ready_to_serve: {
       label: "Ready to serve",
-      classes: "border-[#2E6B47] bg-[#2E6B47] text-white",
+      classes: "text-[#2E6B47]",
       icon: <Utensils className="h-3.5 w-3.5" aria-hidden="true" />,
     },
     served: {
       label: "Served",
-      classes: "border-[#CFC5AA] bg-[#F3EFE6] text-[#24231F]",
+      classes: "text-[#24231F]",
       icon: <CheckCircle2 className="h-3.5 w-3.5 text-[#2E6B47]" aria-hidden="true" />,
     },
     rejected: {
       label: "Rejected",
-      classes: "border-[#A33D27]/40 bg-[#A33D27]/10 text-[#8C3320]",
+      classes: "text-[#8C3320]",
       icon: <XCircle className="h-3.5 w-3.5" aria-hidden="true" />,
     },
     cancelled: {
       label: "Cancelled",
-      classes: "border-[#CFC5AA] bg-[#F3EFE6] text-[#5C5850]",
+      classes: "text-[#5C5850]",
       icon: <Ban className="h-3.5 w-3.5" aria-hidden="true" />,
     },
   };
 
   const c = config[status];
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${c.classes}`}
-    >
+    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${c.classes}`}>
       {c.icon}
       <span>{c.label}</span>
     </span>
@@ -130,19 +128,21 @@ export function OrdersTab({
   }
 
   return (
-    <div className="space-y-4 pb-6">
-      <div className="flex items-center justify-between gap-3">
+    <div className="space-y-5 pb-6">
+      <div className="flex items-baseline justify-between gap-3 border-b border-[#E8E2D5] pb-3">
         <div>
-          <h2 className="font-display text-2xl font-semibold text-[#24231F]">Table Orders</h2>
-          <p className="text-xs text-[#5C5850]">
-            Live kitchen status for every round ordered at your table.
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-[#24231F]">
+            Table Orders
+          </h2>
+          <p className="mt-0.5 text-xs text-[#5C5850]">
+            Live kitchen status for every round ordered.
           </p>
         </div>
         {!isLocked && (
           <button
             type="button"
             onClick={onBrowseMenu}
-            className="flex min-h-11 shrink-0 whitespace-nowrap items-center gap-1.5 rounded-lg border border-[#A33D27] bg-[#FFFFFF] px-3.5 text-xs font-semibold text-[#A33D27] hover:bg-[#A33D27] hover:text-white"
+            className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-2 text-xs font-semibold text-[#A33D27] transition hover:text-[#8C3320]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add dishes</span>
@@ -151,56 +151,55 @@ export function OrdersTab({
       </div>
 
       {orders.length === 0 ? (
-        <div className="rounded-xl border border-[#E5DEC9] bg-[#FFFFFF] p-6 text-center">
-          <p className="font-display text-lg font-semibold text-[#24231F]">No orders sent yet</p>
+        <div className="py-10 text-center">
+          <p className="font-display text-lg font-medium text-[#24231F]">No orders sent yet</p>
           <p className="mt-1 text-sm text-[#5C5850]">
-            Browse the Classic Foods menu, add dishes to your table cart, and send your first round.
+            Browse the menu, add dishes to your table cart, and send your first round.
           </p>
           <button
             type="button"
             onClick={onBrowseMenu}
-            className="mt-4 min-h-11 rounded-lg bg-[#A33D27] px-5 py-2.5 text-sm font-semibold text-white"
+            className="mt-5 min-h-11 rounded-full bg-[#A33D27] px-6 py-2.5 text-sm font-semibold text-white"
           >
             Browse menu
           </button>
         </div>
       ) : (
-        <div className="space-y-4">
+        <div className="space-y-6">
           {orders.map((order) => (
             <article
               key={order.id}
-              className="rounded-xl border border-[#E5DEC9] bg-[#FFFFFF] p-4"
+              className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(36,35,31,0.04)]"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DEC9] pb-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6D8] pb-3">
                 <div>
                   <span className="font-display text-lg font-semibold text-[#24231F]">
                     Round {order.roundNumber}
                   </span>
                   <p className="text-xs text-[#5C5850]">
-                    Sent by {order.submittedByLabel} ·{" "}
+                    {order.submittedByLabel} ·{" "}
                     {new Date(order.createdAt + "Z").toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}
                   </p>
                 </div>
-                <StatusBadge status={order.status} />
+                <StatusLabel status={order.status} />
               </div>
 
               {order.status === "rejected" && (
-                <div
-                  role="status"
-                  className="mt-3 flex items-start gap-2 rounded-lg border border-[#A33D27]/35 bg-[#A33D27]/8 p-3 text-xs text-[#8C3320]"
-                >
+                <div role="status" className="mt-3 flex items-start gap-2 text-xs text-[#8C3320]">
                   <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="font-semibold">Not accepted by restaurant (not added to your bill)</p>
+                    <p className="font-semibold">
+                      Not accepted by restaurant (not added to your bill)
+                    </p>
                     {order.rejectionReason && <p className="mt-0.5">{order.rejectionReason}</p>}
                   </div>
                 </div>
               )}
 
-              <ul className="mt-3 divide-y divide-[#E5DEC9]">
+              <ul className="mt-3 divide-y divide-[#ECE6D8]">
                 {order.items.map((item) => {
                   const pendingCancelQty = item.cancellations
                     .filter((c) => c.status === "pending")
@@ -220,7 +219,7 @@ export function OrdersTab({
                             {item.variantName ? ` (${item.variantName})` : ""}
                           </p>
                           {item.cancelledQuantity > 0 && (
-                            <p className="mt-0.5 text-xs font-medium text-[#5C5850]">
+                            <p className="mt-0.5 text-xs text-[#5C5850]">
                               {item.cancelledQuantity} cancelled · {item.effectiveQuantity} active
                             </p>
                           )}
@@ -229,13 +228,13 @@ export function OrdersTab({
                               Note: {item.specialInstructions}
                             </p>
                           )}
-                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                            <StatusBadge status={item.status} />
+                          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                            <StatusLabel status={item.status} />
                             {canRequestCancel && (
                               <button
                                 type="button"
                                 onClick={() => openCancelModal(item)}
-                                className="min-h-8 rounded-md border border-[#CFC5AA] px-2.5 py-1 text-xs font-medium text-[#5C5850] hover:border-[#A33D27] hover:text-[#A33D27]"
+                                className="min-h-8 text-xs font-medium text-[#5C5850] underline decoration-[#CFC5AA] underline-offset-4 transition hover:text-[#A33D27]"
                               >
                                 Request cancellation
                               </button>
@@ -251,16 +250,16 @@ export function OrdersTab({
                       </div>
 
                       {item.cancellations.length > 0 && (
-                        <div className="mt-2 space-y-1.5">
+                        <div className="mt-2 space-y-1 pl-3 border-l-2 border-[#E8E2D5]">
                           {item.cancellations.map((cr) => (
                             <div
                               key={cr.id}
-                              className={`rounded-lg border px-3 py-2 text-xs ${
+                              className={`py-0.5 text-xs ${
                                 cr.status === "pending"
-                                  ? "border-[#B45309]/30 bg-[#FEF3C7]/60 text-[#92400E]"
+                                  ? "text-[#92400E]"
                                   : cr.status === "approved"
-                                    ? "border-[#2E6B47]/30 bg-[#2E6B47]/10 text-[#2E6B47]"
-                                    : "border-[#A33D27]/30 bg-[#A33D27]/8 text-[#8C3320]"
+                                    ? "text-[#2E6B47]"
+                                    : "text-[#8C3320]"
                               }`}
                             >
                               <p className="font-semibold">
@@ -271,7 +270,11 @@ export function OrdersTab({
                                     ? "Approved & removed from bill"
                                     : "Rejected by manager"}
                               </p>
-                              {cr.decisionNote && <p className="mt-0.5">Manager note: {cr.decisionNote}</p>}
+                              {cr.decisionNote && (
+                                <p className="mt-0.5 text-[#5C5850]">
+                                  Manager note: {cr.decisionNote}
+                                </p>
+                              )}
                             </div>
                           ))}
                         </div>
@@ -285,7 +288,7 @@ export function OrdersTab({
         </div>
       )}
 
-      {/* Cancellation Request Modal */}
+      {/* Minimal Cancellation Request Modal */}
       <Dialog.Root
         open={Boolean(cancelTarget)}
         onOpenChange={(open) => {
@@ -293,22 +296,22 @@ export function OrdersTab({
         }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/45" />
-          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-2xl border-t border-[#E5DEC9] bg-[#FAF8F3] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border">
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/40" />
+          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-2xl bg-[#FAF8F3] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <Dialog.Title className="font-display text-lg font-semibold text-[#24231F]">
                   Request Item Cancellation
                 </Dialog.Title>
                 <Dialog.Description className="mt-0.5 text-xs text-[#5C5850]">
-                  Sent to the manager for approval. {cancelTarget?.displayName}
+                  Sent to the manager for approval · {cancelTarget?.displayName}
                 </Dialog.Description>
               </div>
               <Dialog.Close asChild>
                 <button
                   type="button"
                   aria-label="Close cancellation dialog"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DEC9] bg-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-[#5C5850] hover:bg-[#F2EDE2]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -316,16 +319,19 @@ export function OrdersTab({
             </div>
 
             {cancelTarget && (
-              <form className="mt-4 space-y-4" onSubmit={handleSubmitCancel}>
+              <form className="mt-5 space-y-4" onSubmit={handleSubmitCancel}>
                 <div>
-                  <label htmlFor="cancel-qty" className="block text-sm font-semibold text-[#24231F]">
+                  <label
+                    htmlFor="cancel-qty"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
+                  >
                     Quantity to cancel
                   </label>
                   <select
                     id="cancel-qty"
                     value={cancelQty}
                     onChange={(e) => setCancelQty(Number(e.target.value))}
-                    className="mt-1.5 min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-white px-3 text-sm text-[#24231F]"
+                    className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2 text-sm font-medium text-[#24231F] focus:border-[#A33D27] focus:outline-none"
                   >
                     {Array.from(
                       {
@@ -347,14 +353,17 @@ export function OrdersTab({
                 </div>
 
                 <div>
-                  <label htmlFor="cancel-reason" className="block text-sm font-semibold text-[#24231F]">
+                  <label
+                    htmlFor="cancel-reason"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
+                  >
                     Reason
                   </label>
                   <select
                     id="cancel-reason"
                     value={reasonCode}
                     onChange={(e) => setReasonCode(e.target.value)}
-                    className="mt-1.5 min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-white px-3 text-sm text-[#24231F]"
+                    className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2 text-sm font-medium text-[#24231F] focus:border-[#A33D27] focus:outline-none"
                   >
                     {CANCELLATION_REASONS.map((r) => (
                       <option key={r.code} value={r.code}>
@@ -365,8 +374,11 @@ export function OrdersTab({
                 </div>
 
                 <div>
-                  <label htmlFor="cancel-note" className="block text-sm font-semibold text-[#24231F]">
-                    Additional details <span className="font-normal text-[#5C5850]">(optional)</span>
+                  <label
+                    htmlFor="cancel-note"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
+                  >
+                    Additional details <span className="font-normal normal-case">(optional)</span>
                   </label>
                   <input
                     id="cancel-note"
@@ -375,7 +387,7 @@ export function OrdersTab({
                     placeholder="Optional note for the manager"
                     value={reasonNote}
                     onChange={(e) => setReasonNote(e.target.value)}
-                    className="mt-1.5 min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-white px-3 text-sm text-[#24231F]"
+                    className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2 text-sm text-[#24231F] focus:border-[#A33D27] focus:outline-none"
                   />
                 </div>
 
@@ -385,13 +397,15 @@ export function OrdersTab({
                   </p>
                 )}
 
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="min-h-12 w-full rounded-lg bg-[#A33D27] px-4 py-3 text-sm font-semibold text-white hover:bg-[#8C3320] disabled:opacity-50"
-                >
-                  {submitting ? "Sending request..." : "Send cancellation request"}
-                </button>
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={submitting}
+                    className="min-h-12 w-full rounded-full bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white hover:bg-[#8C3320] disabled:opacity-50"
+                  >
+                    {submitting ? "Sending request..." : "Send cancellation request"}
+                  </button>
+                </div>
               </form>
             )}
           </Dialog.Content>

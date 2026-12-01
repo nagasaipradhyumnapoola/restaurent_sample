@@ -17,7 +17,7 @@ test.describe("Table Assiisst — Classic Foods Mobile & End-to-End Pilot", () =
     await page.goto(TABLE_2_URL);
     await page.screenshot({ path: "test-results/entry-360px.png" });
     await page.getByRole("button", { name: /Continue without mobile number/i }).click();
-    await expect(page.getByPlaceholder(/Search fries/i)).toBeVisible();
+    await expect(page.getByPlaceholder(/Search dishes/i)).toBeVisible();
   });
 
   test("complete multi-phone + staff RBAC + kitchen + assistance + cancellation + billing + session isolation", async ({
@@ -36,7 +36,7 @@ test.describe("Table Assiisst — Classic Foods Mobile & End-to-End Pilot", () =
     await expect(phoneA.getByRole("heading", { name: "Classic Foods" })).toBeVisible();
     await phoneA.getByLabel(/Mobile number/i).fill("9876543210");
     await phoneA.getByRole("button", { name: /Continue to menu/i }).click();
-    await expect(phoneA.getByPlaceholder(/Search fries/i)).toBeVisible();
+    await expect(phoneA.getByPlaceholder(/Search dishes/i)).toBeVisible();
 
     // Verify 320px/360px/390px/430px have zero horizontal overflow & capture screenshots
     for (const width of [320, 360, 390, 430]) {

@@ -44,7 +44,6 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
   const [syncError, setSyncError] = useState<string | null>(null);
   const [bannerNotice, setBannerNotice] = useState<string | null>(null);
 
-  // Maintain one idempotency key per cart submission attempt until cleared/succeeded
   const idempotencyKeyRef = useRef<string>(generateIdempotencyKey());
 
   const refreshSession = useCallback(async () => {
@@ -70,7 +69,6 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
     }
   }, []);
 
-  // Online / Offline listeners
   useEffect(() => {
     setIsOffline(!navigator.onLine);
     const goOffline = () => setIsOffline(true);
@@ -86,21 +84,16 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
     };
   }, [refreshSession]);
 
-  // Real-time SSE subscription for multi-device cart, orders, assistance & bill sync
   useEffect(() => {
     const es = new EventSource("/api/stream/session");
     es.addEventListener("update", () => {
       void refreshSession();
     });
-    es.onerror = () => {
-      // Browser EventSource reconnects automatically; we also revalidate cleanly
-    };
     return () => {
       es.close();
     };
   }, [refreshSession]);
 
-  // Fallback periodic sync every 15s for ultra-reliable multi-device recovery
   useEffect(() => {
     const timer = setInterval(() => {
       if (navigator.onLine) void refreshSession();
@@ -108,7 +101,6 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
     return () => clearInterval(timer);
   }, [refreshSession]);
 
-  // Support browser back navigation across tabs cleanly
   useEffect(() => {
     const onHashChange = () => {
       const hash = window.location.hash.replace("#", "") as TabId;
@@ -222,7 +214,6 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
       if (!res.ok) {
         return { ok: false, error: json?.error?.message ?? "Order submission failed." };
       }
-      // Rotate key for the next round
       idempotencyKeyRef.current = generateIdempotencyKey();
       if (json.snapshot) {
         setData((prev) => ({ ...prev, ...json.snapshot }));
@@ -324,13 +315,12 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
     }
   }
 
-  // Closed dining session screen
   if (data.session.status === "closed") {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-5 py-8">
-        <div className="rounded-2xl border border-[#E5DEC9] bg-[#FFFFFF] p-6 text-center">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-6 py-8">
+        <div className="text-center">
           <VegMark className="mx-auto h-5 w-5" />
-          <h1 className="font-display mt-3 text-2xl font-semibold text-[#24231F]">
+          <h1 className="font-display mt-4 text-3xl font-semibold text-[#24231F]">
             Dining Session Completed
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-[#5C5850]">
@@ -344,7 +334,7 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
               await fetch("/api/customer/session", { method: "DELETE" });
               window.location.reload();
             }}
-            className="mt-5 inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white"
+            className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#A33D27] px-6 py-3 text-sm font-semibold text-white"
           >
             Start fresh if seated again
           </a>
@@ -363,55 +353,53 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
 
   return (
     <div className={`min-h-dvh pb-36 ${largeText ? "text-scale-large" : ""}`}>
-      {/* Sticky Top Header */}
-      <header className="sticky top-0 z-30 border-b border-[#E5DEC9] bg-[#FAF8F3]/95 backdrop-blur-sm no-print">
-        <div className="mx-auto flex h-[60px] max-w-2xl items-center justify-between gap-2 px-4">
+      {/* Quiet Editorial Top Masthead */}
+      <header className="sticky top-0 z-30 border-b border-[#E8E2D5] bg-[#FAF8F3]/95 backdrop-blur-sm no-print">
+        <div className="mx-auto flex h-[56px] max-w-2xl items-center justify-between gap-2 px-4">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <VegMark className="h-3.5 w-3.5" />
-              <h1 className="font-display truncate text-lg font-semibold text-[#24231F]">
+              <h1 className="font-display truncate text-lg font-semibold tracking-tight text-[#24231F]">
                 {data.restaurant.name}
               </h1>
             </div>
-            <p className="truncate text-xs text-[#5C5850]">
+            <p className="truncate text-[11px] text-[#5C5850]">
               {data.session.tableLabel} · {data.member?.guestLabel ?? "Guest"}
             </p>
           </div>
 
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setLargeText((v) => !v)}
-              aria-pressed={largeText}
-              aria-label="Toggle larger text"
-              className={`flex min-h-10 items-center gap-1 rounded-lg border px-2.5 text-xs font-semibold ${
-                largeText
-                  ? "border-[#24231F] bg-[#24231F] text-white"
-                  : "border-[#CFC5AA] bg-[#FFFFFF] text-[#24231F]"
-              }`}
-            >
-              <Type className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Aa</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setLargeText((v) => !v)}
+            aria-pressed={largeText}
+            aria-label="Toggle larger text"
+            className={`flex min-h-10 items-center gap-1 px-2 text-xs font-semibold transition ${
+              largeText
+                ? "text-[#A33D27] underline decoration-[#A33D27] decoration-2 underline-offset-4"
+                : "text-[#5C5850] hover:text-[#24231F]"
+            }`}
+          >
+            <Type className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Aa</span>
+          </button>
         </div>
       </header>
 
-      {/* Connectivity / Feedback Banners */}
+      {/* Connectivity / Feedback */}
       <div className="mx-auto max-w-2xl px-4 pt-2 no-print">
         {(isOffline || syncError) && (
           <div
             role="alert"
-            className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[#A33D27]/40 bg-[#A33D27]/10 px-3 py-2 text-xs font-medium text-[#8C3320]"
+            className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-[#A33D27]"
           >
-            <span className="flex items-center gap-2">
-              <WifiOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{isOffline ? "You appear offline. Cart changes will resume when connected." : syncError}</span>
+            <span className="flex items-center gap-1.5">
+              <WifiOff className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{isOffline ? "Offline — changes resume when connected." : syncError}</span>
             </span>
             <button
               type="button"
               onClick={() => void refreshSession()}
-              className="flex min-h-8 items-center gap-1 rounded bg-white px-2.5 text-xs font-semibold text-[#A33D27]"
+              className="flex min-h-8 items-center gap-1 text-xs font-semibold text-[#A33D27] underline underline-offset-4"
             >
               <RefreshCw className="h-3 w-3" aria-hidden="true" />
               <span>Retry</span>
@@ -422,13 +410,13 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
         {bannerNotice && (
           <div
             role="status"
-            className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-[#2E6B47]/35 bg-[#2E6B47]/10 px-3 py-2 text-xs font-medium text-[#2E6B47]"
+            className="mb-2 flex items-center justify-between gap-2 text-xs font-medium text-[#2E6B47]"
           >
             <span>{bannerNotice}</span>
             <button
               type="button"
               onClick={() => setBannerNotice(null)}
-              className="font-semibold underline"
+              className="font-semibold underline underline-offset-4"
             >
               Dismiss
             </button>
@@ -475,39 +463,37 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
         )}
       </main>
 
-      {/* Persistent Compact Cart Bar (only when cart has items) */}
+      {/* Persistent Compact Cart Bar */}
       {data.cart.itemCount > 0 && (
-        <div className="fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-2xl px-4 no-print">
+        <div className="fixed inset-x-0 bottom-[calc(4.35rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-2xl px-4 no-print">
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="flex min-h-13 w-full items-center justify-between gap-3 rounded-xl bg-[#A33D27] px-4 py-3 text-white shadow-lg transition hover:bg-[#8C3320]"
+            className="flex min-h-13 w-full items-center justify-between gap-3 rounded-full bg-[#24231F] px-5 py-3 text-white shadow-lg transition hover:bg-[#3A3832]"
           >
             <div className="flex items-center gap-2.5">
-              <ShoppingBag className="h-5 w-5" aria-hidden="true" />
+              <ShoppingBag className="h-4 w-4 text-[#FAF8F3]" aria-hidden="true" />
               <div className="text-left">
                 <p className="text-sm font-semibold leading-tight">
                   {data.cart.itemCount} {data.cart.itemCount === 1 ? "item" : "items"} in table cart
                 </p>
-                <p className="text-[11px] text-white/85">Shared across {data.session.tableLabel}</p>
+                <p className="text-[11px] text-white/75">{data.session.tableLabel}</p>
               </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="tabular-nums text-base font-bold">
+            <div className="flex items-center gap-2.5">
+              <span className="tabular-nums text-sm font-bold">
                 {formatRupees(data.cart.subtotalPaise)}
               </span>
-              <span className="rounded-md bg-white/15 px-2.5 py-1 text-xs font-semibold">
-                Review &amp; Send
-              </span>
+              <span className="text-xs font-semibold text-[#F4D3C8]">Review &rarr;</span>
             </div>
           </button>
         </div>
       )}
 
-      {/* Exactly 4 Primary Bottom Navigation Destinations */}
+      {/* Minimal 4-Destination Bottom Navigation */}
       <nav
         aria-label="Primary table navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E5DEC9] bg-[#FFFFFF]/98 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm no-print"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E8E2D5] bg-[#FAF8F3]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-sm no-print"
       >
         <div className="mx-auto grid max-w-2xl grid-cols-4">
           {(
@@ -526,15 +512,12 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
                 type="button"
                 onClick={() => switchTab(nav.id)}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-xs font-semibold transition ${
+                className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition ${
                   active ? "text-[#A33D27]" : "text-[#5C5850] hover:text-[#24231F]"
                 }`}
               >
-                {active && (
-                  <span className="absolute top-0 h-[3px] w-10 rounded-b-full bg-[#A33D27]" />
-                )}
                 <span className="relative">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
+                  <Icon className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
                   {nav.badge > 0 && (
                     <span className="tabular-nums absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#A33D27] px-1 text-[10px] font-bold text-white">
                       {nav.badge}

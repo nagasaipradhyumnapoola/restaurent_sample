@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from "react";
-import { ChevronDown, ListFilter, Minus, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ChevronDown, Minus, Plus, Search, X } from "lucide-react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { formatRupees, VegMark } from "@/components/VegMark";
 import type { CartItemDTO, MenuCategoryDTO, MenuItemDTO } from "@/types/dining";
@@ -73,7 +73,7 @@ export function MenuTab({
     setJumpOpen(false);
     const el = sectionRefs.current[categoryId];
     if (el) {
-      const y = el.getBoundingClientRect().top + window.scrollY - 148;
+      const y = el.getBoundingClientRect().top + window.scrollY - 142;
       window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
     }
   }
@@ -90,8 +90,8 @@ export function MenuTab({
 
   return (
     <div className="pb-6">
-      {/* Sticky Search & Category Navigation */}
-      <div className="sticky top-[60px] z-20 -mx-4 border-b border-[#E5DEC9] bg-[#FAF8F3]/95 px-4 pb-2.5 pt-2 backdrop-blur-sm sm:mx-0 sm:px-0">
+      {/* Quiet Editorial Search & Section Index */}
+      <div className="sticky top-[56px] z-20 -mx-4 border-b border-[#E8E2D5] bg-[#FAF8F3]/95 px-4 pb-2 pt-2 backdrop-blur-sm sm:mx-0 sm:px-0">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search
@@ -102,16 +102,16 @@ export function MenuTab({
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search fries, fried rice, paneer, waffles..."
+              placeholder="Search dishes..."
               aria-label="Search menu dishes"
-              className="min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-[#FFFFFF] pl-9 pr-9 text-sm text-[#24231F] placeholder:text-[#5C5850]/70 focus:border-[#A33D27] focus:outline-none"
+              className="min-h-11 w-full rounded-full bg-[#F2EDE2]/85 pl-9 pr-9 text-sm text-[#24231F] placeholder:text-[#5C5850]/75 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#A33D27]"
             />
             {search && (
               <button
                 type="button"
                 aria-label="Clear search"
                 onClick={() => setSearch("")}
-                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#5C5850] hover:bg-[#F3EFE6]"
+                className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[#5C5850] hover:text-[#24231F]"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -122,44 +122,46 @@ export function MenuTab({
             type="button"
             onClick={() => setJumpOpen(true)}
             aria-label="Jump to menu category"
-            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg border border-[#CFC5AA] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#24231F] hover:bg-[#F3EFE6]"
+            className="flex min-h-11 shrink-0 items-center gap-1 px-2.5 text-xs font-semibold text-[#24231F] transition hover:text-[#A33D27]"
           >
-            <ListFilter className="h-4 w-4 text-[#A33D27]" aria-hidden="true" />
             <span>Sections</span>
             <ChevronDown className="h-3.5 w-3.5 text-[#5C5850]" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Filters */}
-        <div className="mt-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-[#5C5850]">
-            <SlidersHorizontal className="h-3 w-3" aria-hidden="true" />
-          </span>
+        {/* Borderless Typographic Filters */}
+        <div className="mt-1.5 flex items-center gap-4 overflow-x-auto no-scrollbar">
           {(
             [
               { id: "all", label: `All (${items.length})` },
-              { id: "available", label: "Available now" },
-              { id: "indexed", label: "Swiggy-indexed prices" },
+              { id: "available", label: "Available" },
+              { id: "indexed", label: "Swiggy indexed" },
             ] as const
-          ).map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              onClick={() => setFilterMode(chip.id)}
-              aria-pressed={filterMode === chip.id}
-              className={`min-h-8 shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition ${
-                filterMode === chip.id
-                  ? "border-[#24231F] bg-[#24231F] text-white"
-                  : "border-[#E5DEC9] bg-[#FFFFFF] text-[#5C5850] hover:border-[#CFC5AA]"
-              }`}
-            >
-              {chip.label}
-            </button>
-          ))}
+          ).map((chip) => {
+            const active = filterMode === chip.id;
+            return (
+              <button
+                key={chip.id}
+                type="button"
+                onClick={() => setFilterMode(chip.id)}
+                aria-pressed={active}
+                className={`min-h-8 shrink-0 py-1 text-xs transition ${
+                  active
+                    ? "font-semibold text-[#24231F] underline decoration-[#A33D27] decoration-2 underline-offset-4"
+                    : "font-medium text-[#5C5850] hover:text-[#24231F]"
+                }`}
+              >
+                {chip.label}
+              </button>
+            );
+          })}
         </div>
 
-        {/* Category Pills */}
-        <nav aria-label="Menu categories" className="mt-2 flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+        {/* Borderless Category Index Strip */}
+        <nav
+          aria-label="Menu categories"
+          className="mt-1 flex gap-4 overflow-x-auto border-t border-[#ECE6D8] pt-1.5 no-scrollbar"
+        >
           {grouped.map(({ category }) => {
             const active = activeCategoryId === category.id;
             return (
@@ -167,10 +169,10 @@ export function MenuTab({
                 key={category.id}
                 type="button"
                 onClick={() => scrollToCategory(category.id)}
-                className={`min-h-9 shrink-0 rounded-md px-2.5 py-1.5 text-xs font-semibold transition ${
+                className={`min-h-9 shrink-0 border-b-2 pb-1 text-xs transition ${
                   active
-                    ? "bg-[#A33D27] text-white"
-                    : "bg-[#F3EFE6] text-[#24231F] hover:bg-[#E5DEC9]"
+                    ? "border-[#A33D27] font-semibold text-[#A33D27]"
+                    : "border-transparent font-medium text-[#5C5850] hover:text-[#24231F]"
                 }`}
               >
                 {category.name}
@@ -180,24 +182,23 @@ export function MenuTab({
         </nav>
       </div>
 
-      {/* Price provenance note */}
-      <div className="mt-3 rounded-lg border border-[#E5DEC9] bg-[#F3EFE6]/70 px-3.5 py-2.5 text-xs leading-relaxed text-[#5C5850]">
-        <strong className="font-semibold text-[#24231F]">Classic Foods Pilot Menu · Pure Veg.</strong>{" "}
-        {priceDisclaimer}
-      </div>
+      {/* Subtle Price Provenance Caption */}
+      <p className="mt-3 text-[11px] leading-relaxed text-[#5C5850]">
+        <span className="font-semibold text-[#2E6B47]">Pure Veg</span> · {priceDisclaimer}
+      </p>
 
       {isLocked && (
-        <div className="mt-3 rounded-lg border border-[#A33D27]/35 bg-[#A33D27]/8 px-3.5 py-2.5 text-xs font-medium text-[#8C3320]">
-          Your table bill is settled. Ask staff to reopen the table if you wish to order additional dishes.
-        </div>
+        <p className="mt-2 text-xs font-medium text-[#A33D27]">
+          Your table bill is settled. Ask staff to reopen the table to add more dishes.
+        </p>
       )}
 
       {/* Dish Sections */}
       {grouped.length === 0 ? (
-        <div className="mt-10 rounded-xl border border-[#E5DEC9] bg-[#FFFFFF] p-6 text-center">
-          <p className="font-display text-lg font-semibold text-[#24231F]">No matching dishes</p>
+        <div className="mt-12 text-center">
+          <p className="font-display text-lg font-medium text-[#24231F]">No matching dishes</p>
           <p className="mt-1 text-sm text-[#5C5850]">
-            Try clearing your search or switching back to all dishes.
+            Clear your search or switch back to the full menu.
           </p>
           <button
             type="button"
@@ -205,13 +206,13 @@ export function MenuTab({
               setSearch("");
               setFilterMode("all");
             }}
-            className="mt-4 min-h-11 rounded-lg bg-[#24231F] px-4 py-2 text-sm font-semibold text-white"
+            className="mt-4 min-h-11 px-4 text-sm font-semibold text-[#A33D27] underline underline-offset-4"
           >
             Show full menu
           </button>
         </div>
       ) : (
-        <div className="mt-4 space-y-7">
+        <div className="mt-5 space-y-8">
           {grouped.map(({ category, items: catItems }) => (
             <section
               key={category.id}
@@ -220,16 +221,16 @@ export function MenuTab({
               }}
               aria-labelledby={`cat-heading-${category.id}`}
             >
-              <div className="border-b border-[#E5DEC9] pb-2">
+              <div className="border-b border-[#E8E2D5] pb-2">
                 <div className="flex items-baseline justify-between gap-2">
                   <h2
                     id={`cat-heading-${category.id}`}
-                    className="font-display text-xl font-semibold text-[#24231F]"
+                    className="font-display text-xl font-semibold tracking-tight text-[#24231F]"
                   >
                     {category.name}
                   </h2>
-                  <span className="text-xs font-medium text-[#5C5850]">
-                    {catItems.length} {catItems.length === 1 ? "item" : "items"}
+                  <span className="tabular-nums text-[11px] font-medium text-[#5C5850]">
+                    {catItems.length}
                   </span>
                 </div>
                 {category.description && (
@@ -237,7 +238,7 @@ export function MenuTab({
                 )}
               </div>
 
-              <ul className="divide-y divide-[#E5DEC9]">
+              <ul className="divide-y divide-[#ECE6D8]">
                 {catItems.map((item) => {
                   const inCartQty = cartQtyByItem.get(item.id) ?? 0;
                   const hasVariants = item.variants.length > 0;
@@ -246,21 +247,21 @@ export function MenuTab({
                     : item.pricePaise;
 
                   return (
-                    <li key={item.id} className="py-3">
+                    <li key={item.id} className="py-3.5">
                       <div className="flex items-start justify-between gap-3">
                         <button
                           type="button"
                           onClick={() => onSelectDish(item)}
                           className="min-w-0 flex-1 text-left focus:outline-none"
                         >
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             <VegMark className="h-3.5 w-3.5" />
                             <span className="text-[15px] font-semibold leading-snug text-[#24231F]">
                               {item.displayName}
                             </span>
                             {item.portionSize && !hasVariants && (
-                              <span className="rounded bg-[#F3EFE6] px-1.5 py-0.5 text-[11px] font-medium text-[#5C5850]">
-                                {item.portionSize}
+                              <span className="text-xs font-normal text-[#5C5850]">
+                                · {item.portionSize}
                               </span>
                             )}
                           </div>
@@ -271,18 +272,22 @@ export function MenuTab({
                             </p>
                           )}
 
-                          <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs">
                             <span className="tabular-nums text-sm font-semibold text-[#24231F]">
-                              {hasVariants ? `From ${formatRupees(minPrice)}` : formatRupees(item.pricePaise)}
+                              {hasVariants
+                                ? `From ${formatRupees(minPrice)}`
+                                : formatRupees(item.pricePaise)}
                             </span>
                             <span
-                              className={`text-[11px] font-medium ${
+                              className={`text-[11px] ${
                                 item.priceSource === "swiggy_indexed"
-                                  ? "text-[#2E6B47]"
+                                  ? "font-medium text-[#2E6B47]"
                                   : "text-[#5C5850]"
                               }`}
                             >
-                              {item.priceSource === "swiggy_indexed" ? "· Swiggy indexed" : "· Indicative"}
+                              {item.priceSource === "swiggy_indexed"
+                                ? "Swiggy indexed"
+                                : "Indicative"}
                             </span>
                             {hasVariants && (
                               <span className="text-[11px] font-medium text-[#A33D27]">
@@ -290,8 +295,8 @@ export function MenuTab({
                               </span>
                             )}
                             {!item.isAvailable && (
-                              <span className="rounded bg-[#A33D27]/10 px-1.5 py-0.5 text-[11px] font-semibold text-[#A33D27]">
-                                Unavailable
+                              <span className="text-[11px] font-semibold text-[#A33D27]">
+                                · Unavailable
                               </span>
                             )}
                           </div>
@@ -299,7 +304,7 @@ export function MenuTab({
 
                         <div className="shrink-0 pt-0.5">
                           {!item.isAvailable ? (
-                            <span className="inline-flex min-h-11 items-center rounded-lg border border-[#E5DEC9] bg-[#F3EFE6] px-3 text-xs font-medium text-[#5C5850]">
+                            <span className="inline-flex min-h-11 items-center px-2 text-xs font-medium text-[#5C5850]">
                               Sold out
                             </span>
                           ) : hasVariants ? (
@@ -307,22 +312,22 @@ export function MenuTab({
                               type="button"
                               disabled={isLocked}
                               onClick={() => onSelectDish(item)}
-                              className="min-h-11 rounded-lg border border-[#A33D27] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#A33D27] transition hover:bg-[#A33D27] hover:text-white disabled:opacity-40"
+                              className="min-h-11 rounded-full px-3 py-2 text-xs font-semibold text-[#A33D27] transition hover:bg-[#A33D27]/8 disabled:opacity-40"
                             >
                               {inCartQty > 0 ? `In cart (${inCartQty})` : "Select size"}
                             </button>
                           ) : inCartQty > 0 ? (
-                            <div className="inline-flex items-center rounded-lg border border-[#A33D27] bg-[#A33D27] text-white">
+                            <div className="inline-flex items-center rounded-full bg-[#A33D27] text-white">
                               <button
                                 type="button"
                                 disabled={isLocked || busyId === item.id}
                                 aria-label={`Remove one ${item.displayName}`}
                                 onClick={() => void handleStep(item, -1)}
-                                className="flex h-11 w-10 items-center justify-center hover:bg-[#8C3320] disabled:opacity-50"
+                                className="flex h-10 w-9 items-center justify-center rounded-l-full hover:bg-[#8C3320] disabled:opacity-50"
                               >
-                                <Minus className="h-4 w-4" />
+                                <Minus className="h-3.5 w-3.5" />
                               </button>
-                              <span className="tabular-nums min-w-6 text-center text-sm font-semibold">
+                              <span className="tabular-nums min-w-5 text-center text-xs font-semibold">
                                 {inCartQty}
                               </span>
                               <button
@@ -330,9 +335,9 @@ export function MenuTab({
                                 disabled={isLocked || busyId === item.id}
                                 aria-label={`Add one more ${item.displayName}`}
                                 onClick={() => void handleStep(item, 1)}
-                                className="flex h-11 w-10 items-center justify-center hover:bg-[#8C3320] disabled:opacity-50"
+                                className="flex h-10 w-9 items-center justify-center rounded-r-full hover:bg-[#8C3320] disabled:opacity-50"
                               >
-                                <Plus className="h-4 w-4" />
+                                <Plus className="h-3.5 w-3.5" />
                               </button>
                             </div>
                           ) : (
@@ -341,7 +346,7 @@ export function MenuTab({
                               disabled={isLocked || busyId === item.id}
                               onClick={() => void handleStep(item, 1)}
                               aria-label={`Add ${item.displayName}`}
-                              className="flex min-h-11 min-w-[78px] items-center justify-center gap-1 rounded-lg border border-[#A33D27] bg-[#FFFFFF] px-3.5 py-2 text-xs font-semibold text-[#A33D27] transition hover:bg-[#A33D27] hover:text-white disabled:opacity-40"
+                              className="flex min-h-11 min-w-[70px] items-center justify-center gap-1 rounded-full px-3 py-2 text-xs font-semibold text-[#A33D27] transition hover:bg-[#A33D27]/8 active:bg-[#A33D27]/12 disabled:opacity-40"
                             >
                               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Add</span>
@@ -358,12 +363,12 @@ export function MenuTab({
         </div>
       )}
 
-      {/* Category Jump Sheet */}
+      {/* Minimal Category Jump Sheet */}
       <Dialog.Root open={jumpOpen} onOpenChange={setJumpOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/45" />
-          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[75dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-[#E5DEC9] bg-[#FAF8F3] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border">
-            <div className="flex items-center justify-between pb-3 border-b border-[#E5DEC9]">
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/40" />
+          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[75dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[#FAF8F3] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+            <div className="flex items-center justify-between border-b border-[#E8E2D5] pb-3">
               <Dialog.Title className="font-display text-lg font-semibold text-[#24231F]">
                 Menu Sections
               </Dialog.Title>
@@ -371,13 +376,13 @@ export function MenuTab({
                 <button
                   type="button"
                   aria-label="Close sections"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-[#E5DEC9] bg-white"
+                  className="flex h-10 w-10 items-center justify-center rounded-full text-[#5C5850] hover:bg-[#F2EDE2] hover:text-[#24231F]"
                 >
                   <X className="h-4 w-4" />
                 </button>
               </Dialog.Close>
             </div>
-            <ul className="mt-2 divide-y divide-[#E5DEC9]">
+            <ul className="mt-1 divide-y divide-[#ECE6D8]">
               {grouped.map(({ category, items: catItems }) => (
                 <li key={category.id}>
                   <button
@@ -386,9 +391,7 @@ export function MenuTab({
                     className="flex min-h-12 w-full items-center justify-between py-2.5 text-left text-sm font-medium text-[#24231F] hover:text-[#A33D27]"
                   >
                     <span>{category.name}</span>
-                    <span className="tabular-nums rounded-full bg-[#F3EFE6] px-2.5 py-0.5 text-xs text-[#5C5850]">
-                      {catItems.length}
-                    </span>
+                    <span className="tabular-nums text-xs text-[#5C5850]">{catItems.length}</span>
                   </button>
                 </li>
               ))}

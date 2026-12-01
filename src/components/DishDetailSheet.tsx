@@ -36,8 +36,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
 
   if (!item) return null;
 
-  const activeVariant =
-    item.variants.find((v) => v.id === selectedVariantId) ?? null;
+  const activeVariant = item.variants.find((v) => v.id === selectedVariantId) ?? null;
   const activePrice = activeVariant ? activeVariant.pricePaise : item.pricePaise;
   const activeSource = activeVariant ? activeVariant.priceSource : item.priceSource;
 
@@ -60,17 +59,17 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/45 backdrop-blur-[1px]" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl border-t border-[#E5DEC9] bg-[#FAF8F3] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:border">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/40" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[#FAF8F3] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2">
-                <VegMark className="h-4 w-4" />
-                <span className="text-xs font-medium text-[#5C5850]">
-                  {activeSource === "swiggy_indexed" ? "Swiggy-indexed price" : "Indicative pilot price"}
+              <div className="flex items-center gap-2 text-xs text-[#5C5850]">
+                <VegMark className="h-3.5 w-3.5" />
+                <span>
+                  {activeSource === "swiggy_indexed" ? "Swiggy-indexed price" : "Indicative price"}
                 </span>
               </div>
-              <Dialog.Title className="font-display mt-1.5 text-xl font-semibold text-[#24231F]">
+              <Dialog.Title className="font-display mt-2 text-2xl font-semibold text-[#24231F]">
                 {item.displayName}
               </Dialog.Title>
               {item.description && (
@@ -83,7 +82,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               <button
                 type="button"
                 aria-label="Close dish details"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[#E5DEC9] bg-[#FFFFFF] text-[#24231F] hover:bg-[#F3EFE6]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#5C5850] hover:bg-[#F2EDE2] hover:text-[#24231F]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -91,20 +90,18 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
           </div>
 
           {item.variants.length > 0 && (
-            <fieldset className="mt-5">
-              <legend className="text-sm font-semibold text-[#24231F]">
+            <fieldset className="mt-6">
+              <legend className="text-xs font-semibold uppercase tracking-wider text-[#5C5850]">
                 Choose portion size
               </legend>
-              <div className="mt-2 space-y-2">
+              <div className="mt-2 divide-y divide-[#ECE6D8] border-y border-[#ECE6D8]">
                 {item.variants.map((variant) => {
                   const selected = variant.id === selectedVariantId;
                   return (
                     <label
                       key={variant.id}
-                      className={`flex min-h-12 cursor-pointer items-center justify-between rounded-xl border px-4 py-3 transition ${
-                        selected
-                          ? "border-[#A33D27] bg-[#FFFFFF] ring-1 ring-[#A33D27]"
-                          : "border-[#E5DEC9] bg-[#FFFFFF] hover:border-[#CFC5AA]"
+                      className={`flex min-h-12 cursor-pointer items-center justify-between px-2 py-3 transition ${
+                        selected ? "bg-[#F2EDE2]/70" : "hover:bg-[#F2EDE2]/40"
                       } ${!variant.isAvailable ? "opacity-50" : ""}`}
                     >
                       <span className="flex items-center gap-3">
@@ -131,12 +128,12 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
             </fieldset>
           )}
 
-          <div className="mt-5">
+          <div className="mt-6">
             <label
               htmlFor="dish-instructions"
-              className="block text-sm font-semibold text-[#24231F]"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
             >
-              Preparation note <span className="font-normal text-[#5C5850]">(optional)</span>
+              Preparation note <span className="font-normal normal-case">(optional)</span>
             </label>
             <input
               id="dish-instructions"
@@ -145,31 +142,31 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               placeholder="e.g. Less spicy, serve hot"
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              className="mt-1.5 min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-[#FFFFFF] px-3.5 py-2.5 text-base text-[#24231F] placeholder:text-[#5C5850]/60 focus:border-[#A33D27] focus:outline-none"
+              className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2.5 text-base text-[#24231F] placeholder:text-[#5C5850]/50 focus:border-[#A33D27] focus:outline-none"
             />
-            <p className="mt-1 text-xs text-[#5C5850]">
+            <p className="mt-1.5 text-[11px] text-[#5C5850]">
               Subject to kitchen feasibility upon staff approval.
             </p>
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#E5DEC9] pt-4">
-            <div className="inline-flex items-center rounded-lg border border-[#CFC5AA] bg-[#FFFFFF]">
+          <div className="mt-6 flex items-center justify-between gap-4 pt-2">
+            <div className="inline-flex items-center rounded-full bg-[#F2EDE2]">
               <button
                 type="button"
                 aria-label="Decrease quantity"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex h-11 w-11 items-center justify-center text-[#24231F] hover:bg-[#F3EFE6]"
+                className="flex h-11 w-10 items-center justify-center rounded-l-full text-[#24231F] hover:bg-[#E8E2D5]"
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="tabular-nums min-w-8 text-center text-base font-semibold">
+              <span className="tabular-nums min-w-7 text-center text-sm font-semibold">
                 {quantity}
               </span>
               <button
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                className="flex h-11 w-11 items-center justify-center text-[#24231F] hover:bg-[#F3EFE6]"
+                className="flex h-11 w-10 items-center justify-center rounded-r-full text-[#24231F] hover:bg-[#E8E2D5]"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -179,7 +176,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               type="button"
               disabled={disabled || saving || !item.isAvailable}
               onClick={() => void handleConfirm()}
-              className="min-h-12 flex-1 rounded-lg bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#8C3320] disabled:opacity-50"
+              className="min-h-12 flex-1 rounded-full bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#8C3320] disabled:opacity-50"
             >
               {saving
                 ? "Adding..."

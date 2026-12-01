@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, ArrowRight, CheckCircle2, Info, Phone, UserCheck } from "lucide-react";
+import { AlertCircle, ArrowRight, Phone } from "lucide-react";
 import { VegMark } from "@/components/VegMark";
 
 interface Props {
@@ -90,46 +90,40 @@ export function CustomerEntryClient({
   }
 
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-4 py-6 sm:px-6">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-between px-6 py-8">
       <div>
-        {/* Restaurant Header */}
-        <header className="border-b border-[#E5DEC9] pb-5">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E6B47]/30 bg-[#2E6B47]/8 px-2.5 py-1 text-xs font-semibold text-[#2E6B47]">
-              <VegMark className="h-3.5 w-3.5" />
+        {/* Minimal Editorial Restaurant Masthead */}
+        <header className="border-b border-[#E8E2D5] pb-6">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C5850]">
+            <span className="inline-flex items-center gap-1.5 text-[#2E6B47]">
+              <VegMark className="h-3 w-3" />
               Pure Vegetarian
             </span>
-            <span className="rounded-full bg-[#A33D27] px-3 py-1 text-xs font-semibold tracking-wide text-white">
-              {tableLabel}
-            </span>
+            <span className="text-[#A33D27]">{tableLabel}</span>
           </div>
-          <h1 className="font-display mt-3 text-3xl font-semibold tracking-tight text-[#24231F]">
+          <h1 className="font-display mt-4 text-4xl font-semibold tracking-tight text-[#24231F]">
             {restaurantName}
           </h1>
-          <p className="mt-1 text-sm text-[#5C5850]">{branchAddress}</p>
+          <p className="mt-1.5 text-xs leading-relaxed text-[#5C5850]">{branchAddress}</p>
         </header>
 
         {/* Table switch confirmation if already seated elsewhere */}
         {switchConflict && (
-          <section
-            className="mt-5 rounded-xl border border-[#A33D27]/35 bg-[#FFFFFF] p-4"
-            role="alert"
-          >
+          <section className="mt-6 border-b border-[#E8E2D5] pb-5" role="alert">
             <h2 className="font-display text-lg font-semibold text-[#24231F]">
               Switch to {switchConflict.targetTableLabel}?
             </h2>
             <p className="mt-1 text-sm text-[#5C5850]">
-              This browser is currently linked to{" "}
-              <strong className="text-[#24231F]">{switchConflict.currentTableLabel}</strong>. Moving
-              to {switchConflict.targetTableLabel} will disconnect you from your previous table
-              view.
+              You are currently linked to{" "}
+              <strong className="text-[#24231F]">{switchConflict.currentTableLabel}</strong>.
+              Switching connects this device to {switchConflict.targetTableLabel} instead.
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-4 flex items-center gap-4">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => submitJoin(switchConflict.assistedMode, true)}
-                className="min-h-11 flex-1 rounded-lg bg-[#A33D27] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#8C3320] disabled:opacity-50"
+                className="min-h-11 rounded-full bg-[#A33D27] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#8C3320] disabled:opacity-50"
               >
                 {submitting ? "Switching..." : `Switch to ${switchConflict.targetTableLabel}`}
               </button>
@@ -137,7 +131,7 @@ export function CustomerEntryClient({
                 type="button"
                 disabled={submitting}
                 onClick={() => setSwitchConflict(null)}
-                className="min-h-11 rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-4 py-2.5 text-sm font-medium text-[#24231F]"
+                className="min-h-11 px-2 text-sm font-medium text-[#5C5850] hover:text-[#24231F]"
               >
                 Cancel
               </button>
@@ -145,18 +139,18 @@ export function CustomerEntryClient({
           </section>
         )}
 
-        {/* Entry Form */}
-        <section className="mt-6 rounded-xl border border-[#E5DEC9] bg-[#FFFFFF] p-5">
-          <h2 className="font-display text-xl font-semibold text-[#24231F]">
+        {/* Borderless Editorial Entry Form */}
+        <section className="mt-7">
+          <h2 className="font-display text-2xl font-medium text-[#24231F]">
             Welcome to {tableLabel}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-[#5C5850]">
-            Enter your mobile number once to order food, request drinking water or table help, and
-            view your shared table bill.
+          <p className="mt-1.5 text-sm leading-relaxed text-[#5C5850]">
+            Enter your mobile number once to order, request water or table assistance, and follow
+            your shared table bill.
           </p>
 
           <form
-            className="mt-5 space-y-4"
+            className="mt-6 space-y-5"
             onSubmit={(e) => {
               e.preventDefault();
               void submitJoin(false, Boolean(switchConflict));
@@ -166,13 +160,13 @@ export function CustomerEntryClient({
             <div>
               <label
                 htmlFor="mobile-number"
-                className="block text-sm font-semibold text-[#24231F]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
               >
                 Mobile number <span className="text-[#A33D27]">*</span>
               </label>
-              <div className="mt-1.5 flex min-h-12 items-stretch overflow-hidden rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] focus-within:border-[#A33D27] focus-within:ring-2 focus-within:ring-[#A33D27]/20">
-                <span className="inline-flex items-center gap-1.5 border-r border-[#E5DEC9] bg-[#F3EFE6] px-3 text-sm font-semibold text-[#24231F]">
-                  <Phone className="h-4 w-4 text-[#5C5850]" aria-hidden="true" />
+              <div className="mt-1 flex min-h-12 items-center border-b border-[#CFC5AA] bg-transparent transition focus-within:border-[#A33D27]">
+                <span className="inline-flex items-center gap-1.5 pr-3 text-sm font-semibold text-[#24231F]">
+                  <Phone className="h-3.5 w-3.5 text-[#5C5850]" aria-hidden="true" />
                   +91
                 </span>
                 <input
@@ -190,23 +184,20 @@ export function CustomerEntryClient({
                     if (error) setError(null);
                   }}
                   aria-describedby="mobile-helper"
-                  className="w-full bg-transparent px-3.5 py-3 text-base font-medium tracking-wide text-[#24231F] placeholder:text-[#5C5850]/60 focus:outline-none"
+                  className="w-full bg-transparent py-3 text-lg font-medium tracking-wide text-[#24231F] placeholder:text-[#5C5850]/45 focus:outline-none"
                 />
               </div>
-              <p id="mobile-helper" className="mt-1.5 flex items-start gap-1.5 text-xs text-[#5C5850]">
-                <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#5C5850]" aria-hidden="true" />
-                <span>
-                  Unverified contact reference only — no OTP, SMS, or account required.
-                </span>
+              <p id="mobile-helper" className="mt-2 text-xs text-[#5C5850]">
+                Unverified contact reference only — no OTP or SMS.
               </p>
             </div>
 
             <div>
               <label
                 htmlFor="guest-name"
-                className="block text-sm font-medium text-[#24231F]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
               >
-                Your first name <span className="text-xs font-normal text-[#5C5850]">(optional, helps tablemates)</span>
+                First name <span className="font-normal normal-case">(optional)</span>
               </label>
               <input
                 id="guest-name"
@@ -215,61 +206,54 @@ export function CustomerEntryClient({
                 placeholder="e.g. Ananya"
                 value={guestName}
                 onChange={(e) => setGuestName(e.target.value)}
-                className="mt-1.5 min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3.5 py-2.5 text-base text-[#24231F] placeholder:text-[#5C5850]/60 focus:border-[#A33D27] focus:outline-none focus:ring-2 focus:ring-[#A33D27]/20"
+                className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2.5 text-base text-[#24231F] placeholder:text-[#5C5850]/45 focus:border-[#A33D27] focus:outline-none"
               />
             </div>
 
             {error && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-lg border border-[#A33D27]/35 bg-[#A33D27]/8 p-3 text-sm text-[#8C3320]"
-              >
+              <div role="alert" className="flex items-start gap-2 pt-1 text-sm text-[#A33D27]">
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{error}</span>
               </div>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting}
-              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#A33D27] px-5 py-3 text-base font-semibold text-white transition hover:bg-[#8C3320] disabled:opacity-60"
-            >
-              <span>{submitting ? "Opening table menu..." : "Continue to menu"}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </button>
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={submitting}
+                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#A33D27] px-6 py-3 text-sm font-semibold tracking-wide text-white transition hover:bg-[#8C3320] disabled:opacity-60"
+              >
+                <span>{submitting ? "Opening table menu..." : "Continue to menu"}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </form>
 
           {allowAssistedOrdering && (
-            <div className="mt-4 border-t border-[#E5DEC9] pt-4">
+            <div className="mt-3 text-center">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void submitJoin(true, Boolean(switchConflict))}
-                className="flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-4 py-2.5 text-sm font-medium text-[#24231F] transition hover:bg-[#F3EFE6] disabled:opacity-60"
+                className="inline-flex min-h-11 items-center justify-center px-3 text-xs font-semibold text-[#5C5850] underline decoration-[#CFC5AA] underline-offset-4 transition hover:text-[#24231F] disabled:opacity-60"
               >
-                <UserCheck className="h-4 w-4 text-[#5C5850]" aria-hidden="true" />
-                <span>Continue without mobile number (Assisted guest)</span>
+                Continue without mobile number (Assisted guest)
               </button>
             </div>
           )}
         </section>
 
-        {/* Honest expectations */}
-        <ul className="mt-4 space-y-2 px-1 text-xs text-[#5C5850]">
-          <li className="flex items-center gap-2">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2E6B47]" aria-hidden="true" />
-            <span>Everyone at {tableLabel} shares one live cart and combined bill.</span>
-          </li>
-          <li className="flex items-center gap-2">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#2E6B47]" aria-hidden="true" />
-            <span>Pay at the billing counter by cash, card, or counter UPI after dining.</span>
-          </li>
-        </ul>
+        <p className="mt-7 text-xs leading-relaxed text-[#5C5850]">
+          Shared table cart &amp; combined bill · Settle at the counter by cash, card, or counter
+          UPI.
+        </p>
       </div>
 
-      <footer className="mt-8 border-t border-[#E5DEC9] pt-4 text-xs leading-relaxed text-[#5C5850]">
+      <footer className="mt-10 border-t border-[#E8E2D5] pt-4 text-[11px] leading-relaxed text-[#5C5850]">
         <p>{priceDisclaimer}</p>
-        <p className="mt-2 font-medium text-[#24231F]">Powered by Table Assiisst</p>
+        <p className="mt-2 font-semibold tracking-wide text-[#24231F]">
+          Powered by Table Assiisst
+        </p>
       </footer>
     </main>
   );
