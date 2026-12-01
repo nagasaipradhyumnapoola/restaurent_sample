@@ -1,0 +1,73 @@
+@import "tailwindcss";
+
+:root {
+  --font-heading: "Fraunces";
+  --font-body: "Manrope";
+  --bg-ivory: #FAF8F3;
+  --bg-surface: #FFFFFF;
+  --bg-tint: #F3EFE6;
+  --ink-primary: #24231F;
+  --ink-secondary: #5C5850;
+  --accent-terracotta: #A33D27;
+  --accent-terracotta-hover: #8C3320;
+  --accent-green: #2E6B47;
+  --border-warm: #E5DEC9;
+  --border-strong: #CFC5AA;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--bg-ivory);
+    color: var(--ink-primary);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-heading), Georgia, serif;
+  }
+
+  button, a, input, select, textarea {
+    touch-action: manipulation;
+  }
+
+  *:focus-visible {
+    outline: 2px solid var(--accent-terracotta);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-scale-large {
+  font-size: 1.125rem;
+}
+
+.text-scale-large .text-xs {
+  font-size: 0.875rem;
+}
+
+.text-scale-large .text-sm {
+  font-size: 1rem;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

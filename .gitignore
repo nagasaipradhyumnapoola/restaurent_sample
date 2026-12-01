@@ -1,0 +1,13 @@
+node_modules/
+.next/
+out/
+.data/
+*.db
+*.db-wal
+*.db-shm
+.env
+.env.local
+playwright-report/
+test-results/
+tsconfig.tsbuildinfo
+.DS_Store

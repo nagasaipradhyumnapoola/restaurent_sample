@@ -1,0 +1,1296 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  AlertCircle,
+  Ban,
+  BellRing,
+  CheckCircle2,
+  ClipboardList,
+  Download,
+  LogOut,
+  Plus,
+  Printer,
+  QrCode,
+  Receipt,
+  RefreshCw,
+  RotateCw,
+  Settings,
+  ShieldCheck,
+  Utensils,
+} from "lucide-react";
+import { formatRupees, VegMark } from "@/components/VegMark";
+import { CANCELLATION_REASONS } from "@/lib/validation";
+
+interface StaffDashboardData {
+  staff: {
+    id: string;
+    username: string;
+    displayName: string;
+    roleName: "manager" | "billing" | "kitchen" | "waiter";
+    roleDisplayName: string;
+    permissions: string[];
+  };
+  restaurant: {
+    id: string;
+    slug: string;
+    name: string;
+    settings: {
+      taxRateBps: number;
+      taxInclusive: boolean;
+      taxLabel: string;
+      requestEscalationMinutes: number;
+      showManagerContact: boolean;
+      showBillingContact: boolean;
+    };
+  };
+  tables: Array<{
+    id: string;
+    tableNumber: number;
+    displayLabel: string;
+    seatingCapacity: number;
+    qrToken: string | null;
+    activeSessionId: string | null;
+    sessionStatus: string;
+    billId: string | null;
+    billNumber: string | null;
+    billStatus: string | null;
+    totalPaise: number;
+  }>;
+  orders: Array<{
+    id: string;
+    diningSessionId: string;
+    roundNumber: number;
+    status: string;
+    tableNumber: number;
+    tableLabel: string;
+    submittedByLabel: string;
+    rejectionReason: string | null;
+    createdAt: string;
+    items: Array<{
+      id: string;
+      displayName: string;
+      variantName: string | null;
+      unitPricePaise: number;
+      quantity: number;
+      cancelledQuantity: number;
+      effectiveQuantity: number;
+      specialInstructions: string;
+      status: string;
+    }>;
+  }>;
+  serviceRequests: Array<{
+    id: string;
+    diningSessionId: string;
+    tableNumber: number;
+    tableLabel: string;
+    requestCode: string;
+    requestLabel: string;
+    quantity: number;
+    customNote: string;
+    status: string;
+    isEscalated: boolean;
+    acknowledgedByName: string | null;
+    createdAt: string;
+  }>;
+  cancellationRequests: Array<{
+    id: string;
+    diningSessionId: string;
+    orderId: string;
+    orderItemId: string;
+    roundNumber: number;
+    tableNumber: number;
+    tableLabel: string;
+    itemName: string;
+    variantName: string | null;
+    unitPricePaise: number;
+    requestedQuantity: number;
+    reasonCode: string;
+    reasonNote: string;
+    status: string;
+    initiatedByType: string;
+    decisionNote: string | null;
+    reviewerName: string | null;
+    createdAt: string;
+  }>;
+  menu: {
+    items: Array<{
+      id: string;
+      displayName: string;
+      pricePaise: number;
+      isAvailable: boolean;
+      variants: Array<{ id: string; name: string; pricePaise: number }>;
+    }>;
+  };
+  assistanceCatalogue: Array<{
+    id: string;
+    code: string;
+    label: string;
+    isEnabled: boolean;
+  }>;
+  auditLogs: Array<{
+    id: string;
+    actorType: string;
+    actorId: string;
+    action: string;
+    entityType: string;
+    entityId: string;
+    createdAt: string;
+  }>;
+}
+
+interface QrCard {
+  tableId: string;
+  tableNumber: number;
+  displayLabel: string;
+  seatingCapacity: number;
+  token: string;
+  relativePath: string;
+  fullUrl: string;
+  svg: string;
+  pngDataUrl: string;
+}
+
+type StaffTab = "orders" | "assistance" | "cancellations" | "tables" | "qr" | "settings";
+
+const DEMO_ACCOUNTS = [
+  { label: "Manager", username: "manager", password: "classic-manager-demo" },
+  { label: "Billing", username: "billing", password: "classic-billing-demo" },
+  { label: "Kitchen", username: "kitchen", password: "classic-kitchen-demo" },
+  { label: "Waiter", username: "waiter", password: "classic-waiter-demo" },
+];
+
+export function StaffConsole({ initialTab }: { initialTab?: string }) {
+  const [dashboard, setDashboard] = useState<StaffDashboardData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [username, setUsername] = useState("manager");
+  const [password, setPassword] = useState("classic-manager-demo");
+  const [activeTab, setActiveTab] = useState<StaffTab>(
+    initialTab && ["orders", "assistance", "cancellations", "tables", "qr", "settings"].includes(initialTab)
+      ? (initialTab as StaffTab)
+      : "orders"
+  );
+  const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
+  const [qrCards, setQrCards] = useState<QrCard[]>([]);
+  const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
+  const [cancelNotes, setCancelNotes] = useState<Record<string, string>>({});
+  const [paymentMethodBySession, setPaymentMethodBySession] = useState<Record<string, string>>({});
+  const [assistedSessionId, setAssistedSessionId] = useState("");
+  const [assistedItemId, setAssistedItemId] = useState("");
+  const [assistedQty, setAssistedQty] = useState(1);
+
+  const loadDashboard = useCallback(async () => {
+    try {
+      const res = await fetch("/api/staff/dashboard", { cache: "no-store" });
+      if (res.status === 401) {
+        setDashboard(null);
+        setLoading(false);
+        return;
+      }
+      const data = (await res.json()) as StaffDashboardData;
+      setDashboard(data);
+      setLoading(false);
+
+      if (!assistedSessionId && data.tables) {
+        const openTbl = data.tables.find((t) => t.activeSessionId && t.sessionStatus === "open");
+        if (openTbl?.activeSessionId) setAssistedSessionId(openTbl.activeSessionId);
+      }
+      if (!assistedItemId && data.menu?.items?.[0]) {
+        setAssistedItemId(data.menu.items[0].id);
+      }
+    } catch {
+      setLoading(false);
+    }
+  }, [assistedItemId, assistedSessionId]);
+
+  const loadQrCards = useCallback(async () => {
+    if (typeof window === "undefined") return;
+    const res = await fetch(`/api/staff/qr?origin=${encodeURIComponent(window.location.origin)}`, {
+      cache: "no-store",
+    });
+    if (res.ok) {
+      const json = await res.json();
+      setQrCards(json.cards ?? []);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadDashboard();
+  }, [loadDashboard]);
+
+  useEffect(() => {
+    if (!dashboard) return;
+    if (dashboard.staff.permissions.includes("qr:manage")) {
+      void loadQrCards();
+    }
+    const es = new EventSource("/api/stream/staff");
+    es.addEventListener("update", () => {
+      void loadDashboard();
+    });
+    return () => es.close();
+  }, [dashboard?.staff.id, loadDashboard, loadQrCards]);
+
+  async function handleLogin(e: React.FormEvent) {
+    e.preventDefault();
+    setAuthError(null);
+    const res = await fetch("/api/staff/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password }),
+    });
+    const json = await res.json();
+    if (!res.ok) {
+      setAuthError(json?.error?.message ?? "Sign in failed.");
+      return;
+    }
+    await loadDashboard();
+  }
+
+  async function handleLogout() {
+    await fetch("/api/staff/logout", { method: "POST" });
+    setDashboard(null);
+    setQrCards([]);
+    setActiveTab("orders");
+  }
+
+  async function postAction(url: string, body: object, okText: string) {
+    setFeedback(null);
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      setFeedback({ type: "err", text: json?.error?.message ?? "Action not permitted or failed." });
+      return false;
+    }
+    setFeedback({ type: "ok", text: okText });
+    await loadDashboard();
+    return true;
+  }
+
+  if (loading) {
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-[#5C5850]">
+        Loading Classic Foods staff workspace...
+      </main>
+    );
+  }
+
+  if (!dashboard) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center px-4 py-8">
+        <div className="rounded-2xl border border-[#E5DEC9] bg-[#FFFFFF] p-6">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2E6B47]">
+              <VegMark className="h-3.5 w-3.5" />
+              Classic Foods
+            </span>
+            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5C5850]">
+              <ShieldCheck className="h-4 w-4 text-[#A33D27]" aria-hidden="true" />
+              Staff Access
+            </span>
+          </div>
+
+          <h1 className="font-display mt-3 text-2xl font-semibold text-[#24231F]">
+            Staff Control Panel
+          </h1>
+          <p className="mt-1 text-xs text-[#5C5850]">
+            Role-based operational interface for Manager, Billing Counter, Kitchen, and Waiter
+            testing.
+          </p>
+
+          <div className="mt-4">
+            <p className="text-xs font-semibold text-[#5C5850]">Quick-fill demo role:</p>
+            <div className="mt-1.5 grid grid-cols-2 gap-2">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.username}
+                  type="button"
+                  onClick={() => {
+                    setUsername(acc.username);
+                    setPassword(acc.password);
+                    setAuthError(null);
+                  }}
+                  className={`min-h-10 rounded-lg border px-3 text-xs font-semibold transition ${
+                    username === acc.username
+                      ? "border-[#A33D27] bg-[#A33D27]/10 text-[#A33D27]"
+                      : "border-[#E5DEC9] bg-[#FAF8F3] text-[#24231F]"
+                  }`}
+                >
+                  {acc.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <form className="mt-5 space-y-3.5" onSubmit={handleLogin}>
+            <div>
+              <label htmlFor="staff-user" className="block text-xs font-semibold text-[#24231F]">
+                Staff Username
+              </label>
+              <input
+                id="staff-user"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-sm"
+              />
+            </div>
+            <div>
+              <label htmlFor="staff-pass" className="block text-xs font-semibold text-[#24231F]">
+                Password
+              </label>
+              <input
+                id="staff-pass"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1 min-h-11 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-sm"
+              />
+            </div>
+
+            {authError && (
+              <p role="alert" className="text-xs font-semibold text-[#A33D27]">
+                {authError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="min-h-12 w-full rounded-lg bg-[#24231F] px-4 py-3 text-sm font-semibold text-white hover:bg-[#3A3832]"
+            >
+              Sign in to Staff Panel
+            </button>
+          </form>
+
+          <div className="mt-4 border-t border-[#E5DEC9] pt-3 text-center">
+            <Link href="/" className="text-xs font-semibold text-[#A33D27] hover:underline">
+              Back to Pilot Overview
+            </Link>
+          </div>
+        </div>
+      </main>
+    );
+  }
+
+  const perms = new Set(dashboard.staff.permissions);
+  const can = (p: string) => perms.has(p);
+
+  const pendingOrdersCount = dashboard.orders.filter((o) => o.status === "awaiting_approval").length;
+  const openAssistCount = dashboard.serviceRequests.filter((r) =>
+    ["requested", "acknowledged", "in_progress"].includes(r.status)
+  ).length;
+  const pendingCancelCount = dashboard.cancellationRequests.filter(
+    (c) => c.status === "pending"
+  ).length;
+
+  return (
+    <div className="min-h-dvh bg-[#FAF8F3] pb-12">
+      {/* Top Bar */}
+      <header className="sticky top-0 z-30 border-b border-[#E5DEC9] bg-[#FFFFFF] no-print">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <VegMark className="h-3.5 w-3.5" />
+              <h1 className="font-display text-lg font-semibold text-[#24231F]">
+                {dashboard.restaurant.name} — Staff Controls
+              </h1>
+            </div>
+            <p className="text-xs text-[#5C5850]">
+              Signed in as <strong className="text-[#24231F]">{dashboard.staff.displayName}</strong> · Role:{" "}
+              <span className="font-semibold text-[#A33D27]">{dashboard.staff.roleDisplayName}</span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadDashboard()}
+              className="flex min-h-10 items-center gap-1.5 rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-xs font-semibold text-[#24231F]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="flex min-h-10 items-center gap-1.5 rounded-lg border border-[#CFC5AA] px-3 text-xs font-semibold text-[#5C5850] hover:text-[#A33D27]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Switch Role</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Navigation Tabs */}
+        <nav
+          aria-label="Staff sections"
+          className="mx-auto flex max-w-6xl gap-1.5 overflow-x-auto px-4 pb-2.5 no-scrollbar"
+        >
+          {(
+            [
+              { id: "orders", label: `Orders (${pendingOrdersCount} pending)`, icon: ClipboardList },
+              { id: "assistance", label: `Assistance (${openAssistCount})`, icon: BellRing },
+              { id: "cancellations", label: `Cancellations (${pendingCancelCount})`, icon: Ban },
+              { id: "tables", label: "Tables & Billing", icon: Receipt },
+              ...(can("qr:manage") ? [{ id: "qr", label: "Table QR Cards", icon: QrCode }] : []),
+              ...(can("menu:manage") ? [{ id: "settings", label: "Menu & Settings", icon: Settings }] : []),
+            ] as Array<{ id: StaffTab; label: string; icon: React.ComponentType<{ className?: string }> }>
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = activeTab === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setActiveTab(t.id)}
+                className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold transition ${
+                  active
+                    ? "bg-[#24231F] text-white"
+                    : "bg-[#F3EFE6] text-[#24231F] hover:bg-[#E5DEC9]"
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 pt-5">
+        {feedback && (
+          <div
+            role={feedback.type === "err" ? "alert" : "status"}
+            className={`mb-4 flex items-center gap-2 rounded-lg border px-4 py-2.5 text-sm no-print ${
+              feedback.type === "err"
+                ? "border-[#A33D27]/40 bg-[#A33D27]/8 text-[#8C3320]"
+                : "border-[#2E6B47]/35 bg-[#2E6B47]/10 text-[#2E6B47]"
+            }`}
+          >
+            {feedback.type === "err" ? (
+              <AlertCircle className="h-4 w-4 shrink-0" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 shrink-0" />
+            )}
+            <span>{feedback.text}</span>
+          </div>
+        )}
+
+        {/* ORDERS TAB */}
+        {activeTab === "orders" && (
+          <div className="space-y-6">
+            {can("order:assisted") && (
+              <section className="rounded-xl border border-[#E5DEC9] bg-[#FFFFFF] p-4">
+                <h2 className="font-display text-base font-semibold text-[#24231F]">
+                  Place Assisted Order (for guests without a phone)
+                </h2>
+                <div className="mt-3 flex flex-wrap items-end gap-2.5">
+                  <div>
+                    <label htmlFor="assist-table" className="block text-xs font-medium text-[#5C5850]">
+                      Open Table
+                    </label>
+                    <select
+                      id="assist-table"
+                      value={assistedSessionId}
+                      onChange={(e) => setAssistedSessionId(e.target.value)}
+                      className="mt-1 min-h-10 rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-xs font-semibold"
+                    >
+                      {dashboard.tables
+                        .filter((t) => t.activeSessionId && t.sessionStatus === "open")
+                        .map((t) => (
+                          <option key={t.id} value={t.activeSessionId!}>
+                            {t.displayLabel}
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div className="min-w-[200px] flex-1">
+                    <label htmlFor="assist-dish" className="block text-xs font-medium text-[#5C5850]">
+                      Dish
+                    </label>
+                    <select
+                      id="assist-dish"
+                      value={assistedItemId}
+                      onChange={(e) => setAssistedItemId(e.target.value)}
+                      className="mt-1 min-h-10 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-xs font-semibold"
+                    >
+                      {dashboard.menu.items
+                        .filter((i) => i.isAvailable)
+                        .map((i) => (
+                          <option key={i.id} value={i.id}>
+                            {i.displayName} ({formatRupees(i.pricePaise)})
+                          </option>
+                        ))}
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="assist-qty" className="block text-xs font-medium text-[#5C5850]">
+                      Qty
+                    </label>
+                    <input
+                      id="assist-qty"
+                      type="number"
+                      min={1}
+                      max={20}
+                      value={assistedQty}
+                      onChange={(e) => setAssistedQty(Math.max(1, Number(e.target.value)))}
+                      className="mt-1 min-h-10 w-16 rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-2.5 text-xs font-semibold"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    disabled={!assistedSessionId || !assistedItemId}
+                    onClick={() =>
+                      void postAction(
+                        "/api/staff/orders/assisted",
+                        {
+                          diningSessionId: assistedSessionId,
+                          items: [{ menuItemId: assistedItemId, quantity: assistedQty }],
+                        },
+                        "Assisted order created."
+                      )
+                    }
+                    className="flex min-h-10 items-center gap-1.5 rounded-lg bg-[#A33D27] px-4 text-xs font-semibold text-white disabled:opacity-50"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add Assisted Order</span>
+                  </button>
+                </div>
+              </section>
+            )}
+
+            {dashboard.orders.length === 0 ? (
+              <div className="rounded-xl border border-[#E5DEC9] bg-white p-6 text-center text-sm text-[#5C5850]">
+                No active table orders right now.
+              </div>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                {dashboard.orders.map((order) => (
+                  <article
+                    key={order.id}
+                    className="rounded-xl border border-[#E5DEC9] bg-[#FFFFFF] p-4"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#E5DEC9] pb-2.5">
+                      <div>
+                        <span className="font-display text-lg font-semibold text-[#24231F]">
+                          {order.tableLabel} · Round {order.roundNumber}
+                        </span>
+                        <p className="text-xs text-[#5C5850]">{order.submittedByLabel}</p>
+                      </div>
+                      <span className="rounded-full bg-[#F3EFE6] px-2.5 py-1 text-xs font-semibold uppercase tracking-wide text-[#24231F]">
+                        {order.status.replace(/_/g, " ")}
+                      </span>
+                    </div>
+
+                    <ul className="mt-3 divide-y divide-[#E5DEC9]">
+                      {order.items.map((item) => (
+                        <li key={item.id} className="flex items-start justify-between gap-2 py-2 text-xs">
+                          <div>
+                            <p className="font-semibold text-[#24231F]">
+                              {item.effectiveQuantity} × {item.displayName}
+                              {item.variantName ? ` (${item.variantName})` : ""}
+                            </p>
+                            {item.specialInstructions && (
+                              <p className="italic text-[#5C5850]">Note: {item.specialInstructions}</p>
+                            )}
+                          </div>
+                          {can("cancellation:request") &&
+                            !["rejected", "cancelled"].includes(item.status) &&
+                            item.effectiveQuantity > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void postAction(
+                                    "/api/staff/cancellations",
+                                    {
+                                      orderItemId: item.id,
+                                      requestedQuantity: 1,
+                                      reasonCode: CANCELLATION_REASONS[0].code,
+                                      reasonNote: "Initiated by billing counter",
+                                    },
+                                    "Cancellation request sent to manager."
+                                  )
+                                }
+                                className="rounded border border-[#CFC5AA] px-2 py-1 text-[11px] font-medium text-[#5C5850] hover:border-[#A33D27] hover:text-[#A33D27]"
+                              >
+                                Req. Cancel 1
+                              </button>
+                            )}
+                        </li>
+                      ))}
+                    </ul>
+
+                    {/* Role-gated action buttons */}
+                    <div className="mt-3 space-y-2 border-t border-[#E5DEC9] pt-3">
+                      {order.status === "awaiting_approval" && can("order:approve") && (
+                        <>
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void postAction(
+                                  `/api/staff/orders/${order.id}/action`,
+                                  { action: "accept" },
+                                  `Round ${order.roundNumber} accepted and sent to kitchen.`
+                                )
+                              }
+                              className="min-h-10 flex-1 rounded-lg bg-[#2E6B47] px-3 text-xs font-semibold text-white"
+                            >
+                              Approve &amp; Accept
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void postAction(
+                                  `/api/staff/orders/${order.id}/action`,
+                                  {
+                                    action: "reject",
+                                    rejectionReason:
+                                      rejectDrafts[order.id]?.trim() ||
+                                      "Item unavailable in kitchen right now.",
+                                  },
+                                  `Round ${order.roundNumber} rejected.`
+                                )
+                              }
+                              className="min-h-10 rounded-lg border border-[#A33D27] px-3 text-xs font-semibold text-[#A33D27]"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                          <input
+                            type="text"
+                            placeholder="Rejection reason (required if rejecting)"
+                            value={rejectDrafts[order.id] ?? ""}
+                            onChange={(e) =>
+                              setRejectDrafts((p) => ({ ...p, [order.id]: e.target.value }))
+                            }
+                            className="min-h-9 w-full rounded-md border border-[#CFC5AA] bg-[#FAF8F3] px-2.5 text-xs"
+                          />
+                        </>
+                      )}
+
+                      {order.status === "accepted" && can("order:prepare") && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              `/api/staff/orders/${order.id}/action`,
+                              { action: "preparing" },
+                              `Round ${order.roundNumber} marked preparing.`
+                            )
+                          }
+                          className="min-h-10 w-full rounded-lg bg-[#A33D27] px-3 text-xs font-semibold text-white"
+                        >
+                          Start Preparing
+                        </button>
+                      )}
+
+                      {(order.status === "accepted" || order.status === "preparing") &&
+                        can("order:prepare") && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void postAction(
+                                `/api/staff/orders/${order.id}/action`,
+                                { action: "ready_to_serve" },
+                                `Round ${order.roundNumber} ready to serve.`
+                              )
+                            }
+                            className="min-h-10 w-full rounded-lg bg-[#2E6B47] px-3 text-xs font-semibold text-white"
+                          >
+                            Mark Ready to Serve
+                          </button>
+                        )}
+
+                      {order.status === "ready_to_serve" && can("order:serve") && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              `/api/staff/orders/${order.id}/action`,
+                              { action: "served" },
+                              `Round ${order.roundNumber} marked served.`
+                            )
+                          }
+                          className="min-h-10 w-full rounded-lg bg-[#24231F] px-3 text-xs font-semibold text-white"
+                        >
+                          <Utensils className="mr-1.5 inline h-3.5 w-3.5" />
+                          Mark Served to Table
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ASSISTANCE TAB */}
+        {activeTab === "assistance" && (
+          <div className="space-y-3">
+            {dashboard.serviceRequests.length === 0 ? (
+              <div className="rounded-xl border border-[#E5DEC9] bg-white p-6 text-center text-sm text-[#5C5850]">
+                No table assistance requests right now.
+              </div>
+            ) : (
+              dashboard.serviceRequests.map((req) => (
+                <div
+                  key={req.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DEC9] bg-white p-4"
+                >
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="rounded bg-[#24231F] px-2 py-0.5 text-xs font-semibold text-white">
+                        {req.tableLabel}
+                      </span>
+                      <span className="text-sm font-semibold text-[#24231F]">
+                        {req.requestLabel}
+                        {req.quantity > 1 ? ` × ${req.quantity}` : ""}
+                      </span>
+                      {req.isEscalated && req.status === "requested" && (
+                        <span className="rounded bg-[#A33D27] px-2 py-0.5 text-[10px] font-bold text-white">
+                          ESCALATED
+                        </span>
+                      )}
+                    </div>
+                    {req.customNote && (
+                      <p className="mt-1 text-xs text-[#5C5850]">Note: {req.customNote}</p>
+                    )}
+                    <p className="mt-1 text-xs text-[#5C5850]">
+                      Status: <strong className="text-[#24231F]">{req.status.replace("_", " ")}</strong>
+                      {req.acknowledgedByName ? ` · ${req.acknowledgedByName}` : ""}
+                    </p>
+                  </div>
+
+                  {can("assistance:handle") && (
+                    <div className="flex flex-wrap gap-2">
+                      {req.status === "requested" && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              `/api/staff/assistance/${req.id}/action`,
+                              { action: "acknowledged" },
+                              `Acknowledged ${req.requestLabel} for ${req.tableLabel}.`
+                            )
+                          }
+                          className="min-h-10 rounded-lg bg-[#A33D27] px-3 text-xs font-semibold text-white"
+                        >
+                          Acknowledge
+                        </button>
+                      )}
+                      {["requested", "acknowledged"].includes(req.status) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              `/api/staff/assistance/${req.id}/action`,
+                              { action: "in_progress" },
+                              "Marked in progress."
+                            )
+                          }
+                          className="min-h-10 rounded-lg border border-[#CFC5AA] px-3 text-xs font-semibold text-[#24231F]"
+                        >
+                          In Progress
+                        </button>
+                      )}
+                      {["requested", "acknowledged", "in_progress"].includes(req.status) && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              `/api/staff/assistance/${req.id}/action`,
+                              { action: "completed" },
+                              `Completed ${req.requestLabel}.`
+                            )
+                          }
+                          className="min-h-10 rounded-lg bg-[#2E6B47] px-3 text-xs font-semibold text-white"
+                        >
+                          Complete
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* CANCELLATIONS TAB */}
+        {activeTab === "cancellations" && (
+          <div className="space-y-3">
+            {dashboard.cancellationRequests.length === 0 ? (
+              <div className="rounded-xl border border-[#E5DEC9] bg-white p-6 text-center text-sm text-[#5C5850]">
+                No cancellation requests found.
+              </div>
+            ) : (
+              dashboard.cancellationRequests.map((cr) => (
+                <div
+                  key={cr.id}
+                  className="rounded-xl border border-[#E5DEC9] bg-white p-4"
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-semibold text-[#24231F]">
+                        {cr.tableLabel} (Round {cr.roundNumber}) — {cr.requestedQuantity} × {cr.itemName}
+                        {cr.variantName ? ` (${cr.variantName})` : ""}
+                      </p>
+                      <p className="mt-0.5 text-xs text-[#5C5850]">
+                        Reason: {cr.reasonCode.replace(/_/g, " ")}
+                        {cr.reasonNote ? ` · ${cr.reasonNote}` : ""} · Initiated by{" "}
+                        {cr.initiatedByType}
+                      </p>
+                    </div>
+                    <span className="rounded-full bg-[#F3EFE6] px-2.5 py-1 text-xs font-semibold uppercase text-[#24231F]">
+                      {cr.status}
+                    </span>
+                  </div>
+
+                  {cr.status === "pending" && can("cancellation:decide") && (
+                    <div className="mt-3 space-y-2 border-t border-[#E5DEC9] pt-3">
+                      <input
+                        type="text"
+                        placeholder="Decision note (required if rejecting)"
+                        value={cancelNotes[cr.id] ?? ""}
+                        onChange={(e) =>
+                          setCancelNotes((p) => ({ ...p, [cr.id]: e.target.value }))
+                        }
+                        className="min-h-9 w-full rounded-md border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-xs"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              `/api/staff/cancellations/${cr.id}/decision`,
+                              {
+                                decision: "approved",
+                                decisionNote: cancelNotes[cr.id]?.trim() || "Approved by manager",
+                              },
+                              "Cancellation approved and bill updated."
+                            )
+                          }
+                          className="min-h-10 rounded-lg bg-[#2E6B47] px-4 text-xs font-semibold text-white"
+                        >
+                          Approve Cancellation
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              `/api/staff/cancellations/${cr.id}/decision`,
+                              {
+                                decision: "rejected",
+                                decisionNote:
+                                  cancelNotes[cr.id]?.trim() ||
+                                  "Dish is already prepared/served.",
+                              },
+                              "Cancellation rejected."
+                            )
+                          }
+                          className="min-h-10 rounded-lg border border-[#A33D27] px-4 text-xs font-semibold text-[#A33D27]"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {cr.status === "pending" && !can("cancellation:decide") && (
+                    <p className="mt-2 text-xs font-medium text-[#A33D27]">
+                      Manager authorisation is required to approve or reject cancellations.
+                    </p>
+                  )}
+                </div>
+              ))
+            )}
+          </div>
+        )}
+
+        {/* TABLES & BILLING TAB */}
+        {activeTab === "tables" && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {dashboard.tables.map((t) => (
+              <div key={t.id} className="rounded-xl border border-[#E5DEC9] bg-white p-4">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-display text-lg font-semibold text-[#24231F]">
+                      {t.displayLabel}
+                    </h3>
+                    <p className="text-xs text-[#5C5850]">Seats {t.seatingCapacity}</p>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                      t.sessionStatus === "closed"
+                        ? "bg-[#F3EFE6] text-[#5C5850]"
+                        : t.sessionStatus === "settled"
+                          ? "bg-[#2E6B47] text-white"
+                          : "bg-[#A33D27]/12 text-[#A33D27]"
+                    }`}
+                  >
+                    {t.sessionStatus.replace(/_/g, " ")}
+                  </span>
+                </div>
+
+                {t.activeSessionId ? (
+                  <div className="mt-3 space-y-2.5 border-t border-[#E5DEC9] pt-3 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#5C5850]">Bill {t.billNumber}</span>
+                      <span className="tabular-nums text-sm font-bold text-[#24231F]">
+                        {formatRupees(t.totalPaise)}
+                      </span>
+                    </div>
+                    <p className="text-[#5C5850]">Bill status: {t.billStatus}</p>
+
+                    {can("bill:settle") && t.billStatus !== "settled" && (
+                      <div className="space-y-2 pt-1">
+                        {t.billStatus !== "finalised" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void postAction(
+                                `/api/staff/bill/${t.activeSessionId}/action`,
+                                { action: "finalise" },
+                                `Bill finalised for ${t.displayLabel}.`
+                              )
+                            }
+                            className="min-h-9 w-full rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-xs font-semibold text-[#24231F]"
+                          >
+                            Finalise Bill
+                          </button>
+                        )}
+                        <div className="flex gap-1.5">
+                          <select
+                            aria-label={`Payment method for ${t.displayLabel}`}
+                            value={paymentMethodBySession[t.activeSessionId] ?? "cash"}
+                            onChange={(e) =>
+                              setPaymentMethodBySession((p) => ({
+                                ...p,
+                                [t.activeSessionId!]: e.target.value,
+                              }))
+                            }
+                            className="min-h-9 flex-1 rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-2 text-xs"
+                          >
+                            <option value="cash">Cash</option>
+                            <option value="counter_upi">Counter UPI</option>
+                            <option value="counter_card">Counter Card</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void postAction(
+                                `/api/staff/bill/${t.activeSessionId}/action`,
+                                {
+                                  action: "settle",
+                                  paymentMethod:
+                                    paymentMethodBySession[t.activeSessionId!] ?? "cash",
+                                },
+                                `Offline payment recorded for ${t.displayLabel}.`
+                              )
+                            }
+                            className="min-h-9 rounded-lg bg-[#2E6B47] px-3 text-xs font-semibold text-white"
+                          >
+                            Record Paid
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    {can("session:manage") && (
+                      <div className="flex gap-2 pt-1">
+                        {t.sessionStatus === "settled" && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void postAction(
+                                "/api/staff/sessions",
+                                { action: "reopen", sessionId: t.activeSessionId },
+                                `${t.displayLabel} reopened for additional orders.`
+                              )
+                            }
+                            className="min-h-9 flex-1 rounded-lg border border-[#A33D27] px-2.5 text-xs font-semibold text-[#A33D27]"
+                          >
+                            Reopen
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void postAction(
+                              "/api/staff/sessions",
+                              { action: "close", sessionId: t.activeSessionId },
+                              `${t.displayLabel} session closed.`
+                            )
+                          }
+                          className="min-h-9 flex-1 rounded-lg bg-[#24231F] px-2.5 text-xs font-semibold text-white"
+                        >
+                          Close Session
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="mt-3 border-t border-[#E5DEC9] pt-3">
+                    {can("session:manage") && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void postAction(
+                            "/api/staff/sessions",
+                            { action: "open", tableId: t.id },
+                            `Fresh dining session opened for ${t.displayLabel}.`
+                          )
+                        }
+                        className="min-h-10 w-full rounded-lg bg-[#A33D27] px-3 text-xs font-semibold text-white"
+                      >
+                        Open Dining Session
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {t.qrToken && (
+                  <div className="mt-3 border-t border-[#E5DEC9] pt-2 text-right">
+                    <Link
+                      href={`/r/${dashboard.restaurant.slug}/t/${t.qrToken}`}
+                      target="_blank"
+                      className="text-xs font-semibold text-[#A33D27] hover:underline"
+                    >
+                      Open Table Link →
+                    </Link>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* TABLE QR GENERATOR & PRINTABLE CARDS */}
+        {activeTab === "qr" && can("qr:manage") && (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DEC9] bg-white p-4 no-print">
+              <div>
+                <h2 className="font-display text-lg font-semibold text-[#24231F]">
+                  Printable Table QR Cards ({qrCards.length} tables)
+                </h2>
+                <p className="text-xs text-[#5C5850]">
+                  Each permanent QR opens its dedicated Classic Foods table URL. Dining sessions stay
+                  isolated.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="flex min-h-11 items-center gap-2 rounded-lg bg-[#24231F] px-4 text-xs font-semibold text-white"
+              >
+                <Printer className="h-4 w-4" aria-hidden="true" />
+                <span>Print All Cards</span>
+              </button>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {qrCards.map((card) => (
+                <article
+                  key={card.tableId}
+                  className="flex flex-col items-center justify-between rounded-2xl border border-[#CFC5AA] bg-[#FAF8F3] p-5 text-center break-inside-avoid"
+                >
+                  <div className="w-full border-b border-[#E5DEC9] pb-3">
+                    <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#2E6B47]">
+                      <VegMark className="h-3.5 w-3.5" />
+                      <span>Pure Vegetarian</span>
+                    </div>
+                    <h3 className="font-display mt-1 text-2xl font-semibold text-[#24231F]">
+                      {dashboard.restaurant.name}
+                    </h3>
+                    <p className="mt-0.5 text-xs font-bold uppercase tracking-widest text-[#A33D27]">
+                      {card.displayLabel}
+                    </p>
+                  </div>
+
+                  <div
+                    className="my-4 rounded-xl border border-[#E5DEC9] bg-[#FAF8F3] p-2"
+                    dangerouslySetInnerHTML={{ __html: card.svg }}
+                  />
+
+                  <div>
+                    <p className="text-sm font-semibold text-[#24231F]">
+                      Scan to order or request assistance
+                    </p>
+                    <p className="mt-1 text-[11px] font-medium text-[#5C5850]">
+                      Powered by Table Assiisst
+                    </p>
+                    <p className="mt-1 break-all font-mono text-[10px] text-[#5C5850]">
+                      {card.relativePath}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex w-full gap-2 no-print">
+                    <a
+                      href={card.pngDataUrl}
+                      download={`classic-foods-table-${card.tableNumber}.png`}
+                      className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg border border-[#CFC5AA] bg-white px-2.5 text-xs font-semibold text-[#24231F]"
+                    >
+                      <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>PNG</span>
+                    </a>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const ok = await postAction(
+                          "/api/staff/config",
+                          { kind: "rotate_qr", tableId: card.tableId },
+                          `QR token rotated for ${card.displayLabel}.`
+                        );
+                        if (ok) await loadQrCards();
+                      }}
+                      className="flex min-h-10 items-center justify-center gap-1 rounded-lg border border-[#CFC5AA] bg-white px-2.5 text-xs font-semibold text-[#5C5850] hover:text-[#A33D27]"
+                    >
+                      <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Rotate</span>
+                    </button>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* MENU & SETTINGS TAB */}
+        {activeTab === "settings" && can("menu:manage") && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <section className="rounded-xl border border-[#E5DEC9] bg-white p-4">
+              <h2 className="font-display text-lg font-semibold text-[#24231F]">
+                Tax, Escalation &amp; Contact Settings
+              </h2>
+              <div className="mt-3 space-y-3 text-sm">
+                <label className="flex items-center justify-between gap-2">
+                  <span>Tax inclusive pricing</span>
+                  <input
+                    type="checkbox"
+                    checked={dashboard.restaurant.settings.taxInclusive}
+                    onChange={(e) =>
+                      void postAction(
+                        "/api/staff/config",
+                        {
+                          kind: "settings_update",
+                          taxRateBps: dashboard.restaurant.settings.taxRateBps,
+                          taxInclusive: e.target.checked,
+                          showManagerContact: dashboard.restaurant.settings.showManagerContact,
+                          showBillingContact: dashboard.restaurant.settings.showBillingContact,
+                          requestEscalationMinutes:
+                            dashboard.restaurant.settings.requestEscalationMinutes,
+                        },
+                        "Tax settings updated."
+                      )
+                    }
+                    className="h-5 w-5 accent-[#A33D27]"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-2">
+                  <span>Show manager business phone to guests</span>
+                  <input
+                    type="checkbox"
+                    checked={dashboard.restaurant.settings.showManagerContact}
+                    onChange={(e) =>
+                      void postAction(
+                        "/api/staff/config",
+                        {
+                          kind: "settings_update",
+                          taxRateBps: dashboard.restaurant.settings.taxRateBps,
+                          taxInclusive: dashboard.restaurant.settings.taxInclusive,
+                          showManagerContact: e.target.checked,
+                          showBillingContact: dashboard.restaurant.settings.showBillingContact,
+                          requestEscalationMinutes:
+                            dashboard.restaurant.settings.requestEscalationMinutes,
+                        },
+                        "Contact visibility updated."
+                      )
+                    }
+                    className="h-5 w-5 accent-[#A33D27]"
+                  />
+                </label>
+              </div>
+
+              <h3 className="font-display mt-6 text-base font-semibold text-[#24231F]">
+                Assistance Options
+              </h3>
+              <ul className="mt-2 max-h-72 divide-y divide-[#E5DEC9] overflow-y-auto text-xs">
+                {dashboard.assistanceCatalogue.map((opt) => (
+                  <li key={opt.id} className="flex items-center justify-between py-2">
+                    <span className="font-medium text-[#24231F]">{opt.label}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void postAction(
+                          "/api/staff/config",
+                          {
+                            kind: "assistance_toggle",
+                            catalogueId: opt.id,
+                            isEnabled: !opt.isEnabled,
+                          },
+                          `${opt.label} ${opt.isEnabled ? "disabled" : "enabled"}.`
+                        )
+                      }
+                      className={`min-h-8 rounded-md px-2.5 font-semibold ${
+                        opt.isEnabled
+                          ? "bg-[#2E6B47]/12 text-[#2E6B47]"
+                          : "bg-[#F3EFE6] text-[#5C5850]"
+                      }`}
+                    >
+                      {opt.isEnabled ? "Enabled" : "Disabled"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section className="rounded-xl border border-[#E5DEC9] bg-white p-4">
+              <h2 className="font-display text-lg font-semibold text-[#24231F]">
+                Menu Availability ({dashboard.menu.items.length} dishes)
+              </h2>
+              <ul className="mt-3 max-h-[420px] divide-y divide-[#E5DEC9] overflow-y-auto text-xs">
+                {dashboard.menu.items.map((item) => (
+                  <li key={item.id} className="flex items-center justify-between gap-2 py-2">
+                    <span className="font-medium text-[#24231F]">
+                      {item.displayName}{" "}
+                      <span className="text-[#5C5850]">({formatRupees(item.pricePaise)})</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void postAction(
+                          "/api/staff/config",
+                          {
+                            kind: "menu_availability",
+                            itemId: item.id,
+                            isAvailable: !item.isAvailable,
+                          },
+                          `${item.displayName} marked ${item.isAvailable ? "sold out" : "available"}.`
+                        )
+                      }
+                      className={`min-h-8 shrink-0 rounded-md px-2.5 font-semibold ${
+                        item.isAvailable
+                          ? "bg-[#2E6B47]/12 text-[#2E6B47]"
+                          : "bg-[#A33D27]/12 text-[#A33D27]"
+                      }`}
+                    >
+                      {item.isAvailable ? "Available" : "Sold Out"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
