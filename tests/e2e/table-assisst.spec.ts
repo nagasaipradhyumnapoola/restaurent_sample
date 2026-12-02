@@ -38,6 +38,10 @@ test.describe("Table Assiisst — Classic Foods Mobile & End-to-End Pilot", () =
     await phoneA.getByRole("button", { name: /Continue to menu/i }).click();
     await expect(phoneA.getByPlaceholder(/Search dishes/i)).toBeVisible();
 
+    // Reload Phone A to verify session cookie + unified API shell restores the active workspace
+    await phoneA.reload();
+    await expect(phoneA.getByPlaceholder(/Search dishes/i)).toBeVisible();
+
     // Verify 320px/360px/390px/430px have zero horizontal overflow & capture screenshots
     for (const width of [320, 360, 390, 430]) {
       await phoneA.setViewportSize({ width, height: 800 });
@@ -110,13 +114,33 @@ test.describe("Table Assiisst — Classic Foods Mobile & End-to-End Pilot", () =
     await expect(staffPage.getByText(/Manager authorisation is required/i)).toBeVisible();
     await staffPage.getByRole("button", { name: /Switch Role/i }).click();
 
-    // 6b. Manager logs in, approves Round 1 & approves Cancellation
+    // Phone B adds another dish as Round 2, so Manager can reject Round 2 and verify rejection UX
+    await phoneB.getByRole("button", { name: "Menu" }).click();
+    await phoneB.getByRole("button", { name: "Add French Fries" }).click();
+    await phoneB.getByText(/1 item in table cart/i).click();
+    await phoneB.getByRole("button", { name: /Send order for approval/i }).click();
+    await expect(phoneB.getByText("Round 2", { exact: true })).toBeVisible();
+
+    // Kitchen cannot start awaiting_approval rounds and sees manager-approval guidance
+    await staffPage.getByRole("button", { name: "Kitchen" }).click();
+    await staffPage.getByRole("button", { name: "Sign in to Staff Panel" }).click();
+    await expect(
+      staffPage.getByText(/Waiting for manager approval before kitchen preparation starts/i).first()
+    ).toBeVisible();
+
+    // 6b. Manager logs in, approves Round 1 & rejects Round 2 with reason
+    await staffPage.getByRole("button", { name: /Switch Role/i }).click();
     await staffPage.getByRole("button", { name: "Manager" }).click();
     await staffPage.getByRole("button", { name: "Sign in to Staff Panel" }).click();
     await expect(staffPage.getByText(/Karthik \(Manager\)/)).toBeVisible();
 
-    await staffPage.getByRole("button", { name: /Approve & Accept/i }).click();
+    const round1Card = staffPage.locator("article").filter({ hasText: "Round 1" });
+    const round2Card = staffPage.locator("article").filter({ hasText: "Round 2" });
+    await round1Card.getByRole("button", { name: /Approve & Accept/i }).click();
     await expect(staffPage.getByText(/Round 1 accepted/i)).toBeVisible();
+    await round2Card.getByRole("button", { name: "Reject" }).click();
+    await expect(staffPage.getByText(/Round 2 rejected/i)).toBeVisible();
+    await expect(phoneB.getByText(/Rejected/i).first()).toBeVisible();
     await staffPage.screenshot({ path: "test-results/staff-orders-desktop.png" });
 
     // Kitchen role progresses order -> Preparing -> Ready to Serve
@@ -156,19 +180,31 @@ test.describe("Table Assiisst — Classic Foods Mobile & End-to-End Pilot", () =
     await staffPage.getByRole("button", { name: "Billing" }).click();
     await staffPage.getByRole("button", { name: "Sign in to Staff Panel" }).click();
     await staffPage.getByRole("button", { name: /Tables & Billing/i }).click();
-    await staffPage.getByRole("button", { name: "Record Paid" }).first().click();
+
+    const table1Card = staffPage.locator("div.rounded-xl").filter({
+      has: staffPage.getByRole("heading", { name: "Table 1", exact: true }),
+    });
+
+    // Billing Counter previews itemised bill & prints before recording settlement
+    await table1Card.getByRole("button", { name: /View & Print Bill/i }).click();
+    await expect(staffPage.getByRole("dialog", { name: /Bill preview/i })).toBeVisible();
+    await expect(staffPage.getByRole("dialog").getByText(/Gobi 65/i)).toBeVisible();
+    await staffPage.getByRole("button", { name: "Done" }).click();
+
+    await table1Card.getByRole("button", { name: "Record Paid" }).click();
     await expect(staffPage.getByText(/Offline payment recorded/i)).toBeVisible();
 
     await expect(phoneA.getByText(/Paid & Settled/i)).toBeVisible();
     await phoneA.screenshot({ path: "test-results/bill-settled-390px.png" });
 
-    // Billing closes session -> customer sees Dining Session Completed
-    await staffPage.getByRole("button", { name: "Close Session" }).first().click();
+    // Billing closes Table 1 session -> customer sees Dining Session Completed
+    await table1Card.getByRole("button", { name: "Close Session" }).click();
     await expect(phoneA.getByText("Dining Session Completed")).toBeVisible();
 
-    // Manager opens a fresh session on Table 1 -> new customer starts with ₹0 bill & empty cart
-    await staffPage.getByRole("button", { name: "Open Dining Session" }).first().click();
-    await expect(staffPage.getByText(/Fresh dining session opened/i)).toBeVisible();
+    // Reopen fresh session on Table 1 -> new customer starts with ₹0 bill & empty cart
+    await expect(table1Card.getByRole("button", { name: "Open Dining Session" })).toBeVisible();
+    await table1Card.getByRole("button", { name: "Open Dining Session" }).click();
+    await expect(staffPage.getByText(/Fresh dining session opened for Table 1/i)).toBeVisible();
 
     const phoneC = await (await browser.newContext({ viewport: { width: 390, height: 844 } })).newPage();
     await phoneC.goto(TABLE_1_URL);

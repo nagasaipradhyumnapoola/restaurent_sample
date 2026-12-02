@@ -1,9 +1,9 @@
 "use client";
 
 import React, { useState } from "react";
-import { useRouter } from "next/navigation";
 import { AlertCircle, ArrowRight, Phone } from "lucide-react";
 import { VegMark } from "@/components/VegMark";
+import type { CustomerSessionData } from "@/types/dining";
 
 interface Props {
   restaurantSlug: string;
@@ -15,6 +15,7 @@ interface Props {
   priceDisclaimer: string;
   allowAssistedOrdering: boolean;
   existingTableLabel: string | null;
+  onJoined?: (sessionData?: CustomerSessionData | null) => void;
 }
 
 export function CustomerEntryClient({
@@ -26,8 +27,8 @@ export function CustomerEntryClient({
   priceDisclaimer,
   allowAssistedOrdering,
   existingTableLabel,
+  onJoined,
 }: Props) {
-  const router = useRouter();
   const [phoneInput, setPhoneInput] = useState("");
   const [guestName, setGuestName] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +82,11 @@ export function CustomerEntryClient({
         setError(data?.error?.message ?? "Unable to join this table right now.");
         return;
       }
-      router.refresh();
+      if (onJoined) {
+        onJoined(data?.sessionData ?? null);
+      } else {
+        window.location.reload();
+      }
     } catch {
       setError("Network error while connecting to the table. Check your connection and retry.");
     } finally {

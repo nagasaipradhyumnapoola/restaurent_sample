@@ -177,6 +177,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
   const [rejectDrafts, setRejectDrafts] = useState<Record<string, string>>({});
   const [cancelNotes, setCancelNotes] = useState<Record<string, string>>({});
   const [paymentMethodBySession, setPaymentMethodBySession] = useState<Record<string, string>>({});
+  const [printingSessionId, setPrintingSessionId] = useState<string | null>(null);
   const [assistedSessionId, setAssistedSessionId] = useState("");
   const [assistedItemId, setAssistedItemId] = useState("");
   const [assistedQty, setAssistedQty] = useState(1);
@@ -193,9 +194,18 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
       setDashboard(data);
       setLoading(false);
 
-      if (!assistedSessionId && data.tables) {
-        const openTbl = data.tables.find((t) => t.activeSessionId && t.sessionStatus === "open");
-        if (openTbl?.activeSessionId) setAssistedSessionId(openTbl.activeSessionId);
+      if (data.tables) {
+        const openTables = data.tables.filter(
+          (t) => t.activeSessionId && t.sessionStatus === "open"
+        );
+        if (
+          openTables.length > 0 &&
+          !openTables.some((t) => t.activeSessionId === assistedSessionId)
+        ) {
+          setAssistedSessionId(openTables[0].activeSessionId!);
+        } else if (openTables.length === 0 && assistedSessionId) {
+          setAssistedSessionId("");
+        }
       }
       if (!assistedItemId && data.menu?.items?.[0]) {
         setAssistedItemId(data.menu.items[0].id);
@@ -682,6 +692,12 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         </>
                       )}
 
+                      {order.status === "awaiting_approval" && !can("order:approve") && (
+                        <p className="rounded-lg bg-[#F5F1E6] px-2.5 py-2 text-xs text-[#5C5850]">
+                          Waiting for manager approval before kitchen preparation starts.
+                        </p>
+                      )}
+
                       {order.status === "accepted" && can("order:prepare") && (
                         <button
                           type="button"
@@ -956,6 +972,17 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                       </span>
                     </div>
                     <p className="text-[#5C5850]">Bill status: {t.billStatus}</p>
+
+                    {(can("bill:settle") || can("bill:view")) && (
+                      <button
+                        type="button"
+                        onClick={() => setPrintingSessionId(t.activeSessionId)}
+                        className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-[#CFC5AA] bg-[#FAF8F3] px-3 text-xs font-semibold text-[#24231F] hover:bg-[#EFE9DA]"
+                      >
+                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>View &amp; Print Bill</span>
+                      </button>
+                    )}
 
                     {can("bill:settle") && t.billStatus !== "settled" && (
                       <div className="space-y-2 pt-1">
@@ -1299,6 +1326,133 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
           </div>
         )}
       </main>
+
+      {printingSessionId && (() => {
+        const printTable = dashboard.tables.find((t) => t.activeSessionId === printingSessionId);
+        if (!printTable) return null;
+        const billLines = dashboard.orders
+          .filter(
+            (o) =>
+              o.diningSessionId === printingSessionId &&
+              ["accepted", "preparing", "ready_to_serve", "served"].includes(o.status)
+          )
+          .flatMap((o) =>
+            o.items
+              .filter((item) => item.effectiveQuantity > 0)
+              .map((item) => ({
+                id: `${o.id}-${item.id}`,
+                roundNumber: o.roundNumber,
+                displayName: item.displayName,
+                variantName: item.variantName,
+                quantity: item.effectiveQuantity,
+                unitPricePaise: item.unitPricePaise,
+                lineTotalPaise: item.effectiveQuantity * item.unitPricePaise,
+              }))
+          );
+        const itemsSubtotalPaise = billLines.reduce((sum, line) => sum + line.lineTotalPaise, 0);
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Bill preview for ${printTable.displayLabel}`}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 print:static print:bg-white print:p-0"
+          >
+            <div className="w-full max-w-md rounded-2xl border border-[#CFC5AA] bg-[#FAF8F3] p-5 shadow-xl print:border-0 print:shadow-none">
+              <div className="flex items-start justify-between gap-3 border-b border-[#E5DEC9] pb-3">
+                <div>
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#2E6B47]">
+                    <VegMark className="h-3 w-3" />
+                    Pure Vegetarian
+                  </p>
+                  <h2 className="font-display mt-1 text-xl font-semibold text-[#24231F]">
+                    {dashboard.restaurant.name}
+                  </h2>
+                  <p className="text-xs text-[#5C5850]">
+                    {printTable.displayLabel} · {printTable.billNumber} · Status:{" "}
+                    <span className="capitalize">{printTable.billStatus ?? "draft"}</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPrintingSessionId(null)}
+                  className="text-xs font-semibold text-[#5C5850] underline underline-offset-4 print:hidden"
+                >
+                  Close
+                </button>
+              </div>
+
+              <div className="mt-4 max-h-72 overflow-y-auto">
+                {billLines.length === 0 ? (
+                  <p className="py-4 text-center text-xs text-[#5C5850]">
+                    No confirmed order items on this bill yet.
+                  </p>
+                ) : (
+                  <table className="w-full text-xs">
+                    <thead>
+                      <tr className="border-b border-[#E5DEC9] text-left text-[11px] uppercase tracking-[0.1em] text-[#5C5850]">
+                        <th className="py-1.5">Dish</th>
+                        <th className="py-1.5 text-right">Qty</th>
+                        <th className="py-1.5 text-right">Amount</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[#ECE6D8]">
+                      {billLines.map((line) => (
+                        <tr key={line.id}>
+                          <td className="py-2 pr-2 font-medium text-[#24231F]">
+                            {line.displayName}
+                            {line.variantName ? (
+                              <span className="text-[#5C5850]"> ({line.variantName})</span>
+                            ) : null}
+                          </td>
+                          <td className="py-2 text-right tabular-nums text-[#5C5850]">
+                            {line.quantity}
+                          </td>
+                          <td className="py-2 text-right tabular-nums font-medium text-[#24231F]">
+                            {formatRupees(line.lineTotalPaise)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+
+              <div className="mt-4 space-y-1 border-t border-[#E5DEC9] pt-3 text-xs">
+                <div className="flex justify-between text-[#5C5850]">
+                  <span>Confirmed items subtotal</span>
+                  <span className="tabular-nums">{formatRupees(itemsSubtotalPaise)}</span>
+                </div>
+                <div className="flex justify-between text-sm font-bold text-[#24231F]">
+                  <span>Bill Total (incl. GST &amp; adjustments)</span>
+                  <span className="tabular-nums">{formatRupees(printTable.totalPaise)}</span>
+                </div>
+                <p className="pt-1 text-[11px] text-[#5C5850]">
+                  Settlement at billing counter via Cash, Counter UPI, or Counter Card.
+                </p>
+              </div>
+
+              <div className="mt-4 flex gap-2 print:hidden">
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-lg bg-[#24231F] px-3 text-xs font-semibold text-white hover:bg-[#3A3832]"
+                >
+                  <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Print Bill</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPrintingSessionId(null)}
+                  className="min-h-10 rounded-lg border border-[#CFC5AA] bg-white px-4 text-xs font-semibold text-[#24231F]"
+                >
+                  Done
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

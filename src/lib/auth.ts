@@ -62,13 +62,20 @@ export function createStaffCookieValue(payload: StaffCookiePayload): string {
   return signPayload(payload);
 }
 
-export function cookieOptions(maxAgeSeconds = 60 * 60 * 12) {
+export function cookieOptions(request?: Request, maxAgeSeconds = 60 * 60 * 12) {
+  let isHttps = false;
+  if (request) {
+    const proto = request.headers.get("x-forwarded-proto");
+    isHttps = proto ? proto.split(",")[0].trim() === "https" : request.url.startsWith("https://");
+  } else {
+    isHttps = process.env.VERCEL === "1";
+  }
   return {
     httpOnly: true,
     sameSite: "lax" as const,
     path: "/",
     maxAge: maxAgeSeconds,
-    secure: process.env.NODE_ENV === "production" && process.env.ALLOW_HTTP_COOKIES !== "1",
+    secure: isHttps && process.env.ALLOW_HTTP_COOKIES !== "1",
   };
 }
 
