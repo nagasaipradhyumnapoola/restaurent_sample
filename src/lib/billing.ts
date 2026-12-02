@@ -1,4 +1,4 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DbRunner } from "@/lib/db";
 
 export interface BillCalculationInput {
   billableLines: Array<{
@@ -38,7 +38,6 @@ export function calculateBillAmounts(input: BillCalculationInput): BillCalculati
   }
 
   if (input.taxInclusive) {
-    // Net amount already includes tax: total = netAmount, tax = net * bps / (10000 + bps)
     const taxPaise = Math.round((netAmount * input.taxRateBps) / (10000 + input.taxRateBps));
     return {
       subtotalPaise,
@@ -76,47 +75,47 @@ const BILLABLE_ORDER_STATUSES = new Set([
   "served",
 ]);
 
-export function recalculateSessionBill(db: DatabaseSync, diningSessionId: string): BillCalculationResult {
-  const bill = db
-    .prepare(
-      `SELECT id, restaurant_id, discount_paise, tax_rate_bps, tax_inclusive
-       FROM bills WHERE dining_session_id = ?`
-    )
-    .get(diningSessionId) as
-    | {
-        id: string;
-        restaurant_id: string;
-        discount_paise: number;
-        tax_rate_bps: number;
-        tax_inclusive: number;
-      }
-    | undefined;
+export async function recalculateSessionBill(
+  db: DbRunner,
+  diningSessionId: string
+): Promise<BillCalculationResult> {
+  const bill = await db.queryOne<{
+    id: string;
+    restaurant_id: string;
+    discount_paise: number;
+    tax_rate_bps: number;
+    tax_inclusive: number;
+  }>(
+    `SELECT id, restaurant_id, discount_paise, tax_rate_bps, tax_inclusive
+     FROM bills WHERE dining_session_id = ?`,
+    [diningSessionId]
+  );
 
   if (!bill) {
     throw new Error(`Bill not found for session ${diningSessionId}`);
   }
 
-  const settings = db
-    .prepare(`SELECT tax_rate_bps, tax_inclusive FROM restaurant_settings WHERE restaurant_id = ?`)
-    .get(bill.restaurant_id) as { tax_rate_bps: number; tax_inclusive: number } | undefined;
+  const settings = await db.queryOne<{ tax_rate_bps: number; tax_inclusive: number }>(
+    `SELECT tax_rate_bps, tax_inclusive FROM restaurant_settings WHERE restaurant_id = ?`,
+    [bill.restaurant_id]
+  );
 
   const taxRateBps = settings ? settings.tax_rate_bps : bill.tax_rate_bps;
   const taxInclusive = settings ? settings.tax_inclusive === 1 : bill.tax_inclusive === 1;
 
-  const items = db
-    .prepare(
-      `SELECT oi.unit_price_paise, oi.quantity, oi.cancelled_quantity, oi.status, o.status AS order_status
-       FROM order_items oi
-       JOIN orders o ON o.id = oi.order_id
-       WHERE o.dining_session_id = ?`
-    )
-    .all(diningSessionId) as Array<{
+  const items = await db.queryAll<{
     unit_price_paise: number;
     quantity: number;
     cancelled_quantity: number;
     status: string;
     order_status: string;
-  }>;
+  }>(
+    `SELECT oi.unit_price_paise, oi.quantity, oi.cancelled_quantity, oi.status, o.status AS order_status
+     FROM order_items oi
+     JOIN orders o ON o.id = oi.order_id
+     WHERE o.dining_session_id = ?`,
+    [diningSessionId]
+  );
 
   const billableLines = items
     .filter(
@@ -137,7 +136,7 @@ export function recalculateSessionBill(db: DatabaseSync, diningSessionId: string
     taxInclusive,
   });
 
-  db.prepare(
+  await db.execute(
     `UPDATE bills
      SET subtotal_paise = ?,
          tax_paise = ?,
@@ -145,14 +144,15 @@ export function recalculateSessionBill(db: DatabaseSync, diningSessionId: string
          tax_rate_bps = ?,
          tax_inclusive = ?,
          updated_at = datetime('now')
-     WHERE id = ?`
-  ).run(
-    totals.subtotalPaise,
-    totals.taxPaise,
-    totals.totalPaise,
-    taxRateBps,
-    taxInclusive ? 1 : 0,
-    bill.id
+     WHERE id = ?`,
+    [
+      totals.subtotalPaise,
+      totals.taxPaise,
+      totals.totalPaise,
+      taxRateBps,
+      taxInclusive ? 1 : 0,
+      bill.id,
+    ]
   );
 
   return totals;

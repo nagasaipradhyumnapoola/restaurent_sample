@@ -17,25 +17,22 @@ export async function POST(request: Request) {
 
     const { orderItemId, requestedQuantity, reasonCode, reasonNote } = parsed.data;
 
-    const result = withTransaction((tx) => {
-      const item = tx
-        .prepare(
-          `SELECT oi.*, o.dining_session_id, o.status AS order_status
-           FROM order_items oi
-           JOIN orders o ON o.id = oi.order_id
-           WHERE oi.id = ? AND o.dining_session_id = ?`
-        )
-        .get(orderItemId, ctx.diningSessionId) as
-        | {
-            id: string;
-            order_id: string;
-            quantity: number;
-            cancelled_quantity: number;
-            status: string;
-            order_status: string;
-            item_name_snapshot: string;
-          }
-        | undefined;
+    const result = await withTransaction(async (tx) => {
+      const item = await tx.queryOne<{
+        id: string;
+        order_id: string;
+        quantity: number;
+        cancelled_quantity: number;
+        status: string;
+        order_status: string;
+        item_name_snapshot: string;
+      }>(
+        `SELECT oi.*, o.dining_session_id, o.status AS order_status
+         FROM order_items oi
+         JOIN orders o ON o.id = oi.order_id
+         WHERE oi.id = ? AND o.dining_session_id = ?`,
+        [orderItemId, ctx.diningSessionId]
+      );
 
       if (!item) {
         return { error: jsonError(404, "ORDER_ITEM_NOT_FOUND", "Order item not found for this table.") };
@@ -45,15 +42,14 @@ export async function POST(request: Request) {
         return { error: jsonError(409, "ALREADY_CANCELLED", "This item is already rejected or cancelled.") };
       }
 
-      const pendingQtyRow = tx
-        .prepare(
-          `SELECT COALESCE(SUM(requested_quantity), 0) AS pending_qty
-           FROM cancellation_requests
-           WHERE order_item_id = ? AND status = 'pending'`
-        )
-        .get(orderItemId) as { pending_qty: number };
+      const pendingQtyRow = await tx.queryOne<{ pending_qty: number }>(
+        `SELECT COALESCE(SUM(requested_quantity), 0) AS pending_qty
+         FROM cancellation_requests
+         WHERE order_item_id = ? AND status = 'pending'`,
+        [orderItemId]
+      );
 
-      const remaining = item.quantity - item.cancelled_quantity - pendingQtyRow.pending_qty;
+      const remaining = item.quantity - item.cancelled_quantity - (pendingQtyRow?.pending_qty ?? 0);
       if (requestedQuantity > remaining) {
         return {
           error: jsonError(
@@ -65,25 +61,26 @@ export async function POST(request: Request) {
       }
 
       const requestId = generateId("can");
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO cancellation_requests (
           id, restaurant_id, dining_session_id, order_id, order_item_id,
           requested_quantity, reason_code, reason_note, status,
           initiated_by_type, initiated_by_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'customer', ?)`
-      ).run(
-        requestId,
-        ctx.restaurantId,
-        ctx.diningSessionId,
-        item.order_id,
-        item.id,
-        requestedQuantity,
-        reasonCode,
-        reasonNote,
-        ctx.memberId
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'customer', ?)`,
+        [
+          requestId,
+          ctx.restaurantId,
+          ctx.diningSessionId,
+          item.order_id,
+          item.id,
+          requestedQuantity,
+          reasonCode,
+          reasonNote,
+          ctx.memberId,
+        ]
       );
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: ctx.restaurantId,
         actorType: "customer",
         actorId: ctx.memberId,

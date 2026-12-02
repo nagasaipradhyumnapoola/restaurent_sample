@@ -18,48 +18,51 @@ export async function POST(
       return jsonError(400, "INVALID_ACTION", "Unsupported assistance status update.");
     }
 
-    const result = withTransaction((tx) => {
-      const row = tx
-        .prepare(`SELECT * FROM service_requests WHERE id = ? AND restaurant_id = ?`)
-        .get(id, staff.restaurantId) as
-        | { id: string; dining_session_id: string; status: string }
-        | undefined;
+    const result = await withTransaction(async (tx) => {
+      const row = await tx.queryOne<{ id: string; dining_session_id: string; status: string }>(
+        `SELECT * FROM service_requests WHERE id = ? AND restaurant_id = ?`,
+        [id, staff.restaurantId]
+      );
 
       if (!row) {
         return { error: jsonError(404, "REQUEST_NOT_FOUND", "Service request not found.") };
       }
 
       if (action === "acknowledged") {
-        tx.prepare(
+        await tx.execute(
           `UPDATE service_requests
            SET status = 'acknowledged', acknowledged_by_staff_id = ?, acknowledged_at = datetime('now')
-           WHERE id = ?`
-        ).run(staff.staffId, id);
+           WHERE id = ?`,
+          [staff.staffId, id]
+        );
       } else if (action === "in_progress") {
-        tx.prepare(
+        await tx.execute(
           `UPDATE service_requests
            SET status = 'in_progress',
                acknowledged_by_staff_id = COALESCE(acknowledged_by_staff_id, ?),
                acknowledged_at = COALESCE(acknowledged_at, datetime('now'))
-           WHERE id = ?`
-        ).run(staff.staffId, id);
+           WHERE id = ?`,
+          [staff.staffId, id]
+        );
       } else if (action === "completed") {
-        tx.prepare(
+        await tx.execute(
           `UPDATE service_requests
            SET status = 'completed',
                acknowledged_by_staff_id = COALESCE(acknowledged_by_staff_id, ?),
                acknowledged_at = COALESCE(acknowledged_at, datetime('now')),
                completed_by_staff_id = ?,
                completed_at = datetime('now')
-           WHERE id = ?`
-        ).run(staff.staffId, staff.staffId, id);
+           WHERE id = ?`,
+          [staff.staffId, staff.staffId, id]
+        );
       } else {
-        tx.prepare(
-          `UPDATE service_requests SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`
-        ).run(id);
+        await tx.execute(
+          `UPDATE service_requests SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`,
+          [id]
+        );
       }
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: staff.restaurantId,
         actorType: "staff",
         actorId: staff.staffId,

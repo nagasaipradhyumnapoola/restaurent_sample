@@ -49,31 +49,28 @@ export async function POST(request: Request) {
       normalizedPhone = normalizeIndianMobile(phoneNumber);
     }
 
-    const db = getDb();
-    const lookup = db
-      .prepare(
-        `SELECT r.id AS restaurant_id, r.slug AS restaurant_slug, r.name AS restaurant_name,
-                t.id AS table_id, t.table_number, t.display_label AS table_label,
-                qi.is_active AS qr_active,
-                rs.allow_assisted_ordering
-         FROM qr_identifiers qi
-         JOIN tables t ON t.id = qi.table_id
-         JOIN restaurants r ON r.id = qi.restaurant_id
-         JOIN restaurant_settings rs ON rs.restaurant_id = r.id
-         WHERE qi.token = ? AND r.slug = ? AND t.is_active = 1`
-      )
-      .get(tableToken, restaurantSlug) as
-      | {
-          restaurant_id: string;
-          restaurant_slug: string;
-          restaurant_name: string;
-          table_id: string;
-          table_number: number;
-          table_label: string;
-          qr_active: number;
-          allow_assisted_ordering: number;
-        }
-      | undefined;
+    const db = await getDb();
+    const lookup = await db.queryOne<{
+      restaurant_id: string;
+      restaurant_slug: string;
+      restaurant_name: string;
+      table_id: string;
+      table_number: number;
+      table_label: string;
+      qr_active: number;
+      allow_assisted_ordering: number;
+    }>(
+      `SELECT r.id AS restaurant_id, r.slug AS restaurant_slug, r.name AS restaurant_name,
+              t.id AS table_id, t.table_number, t.display_label AS table_label,
+              qi.is_active AS qr_active,
+              rs.allow_assisted_ordering
+       FROM qr_identifiers qi
+       JOIN tables t ON t.id = qi.table_id
+       JOIN restaurants r ON r.id = qi.restaurant_id
+       JOIN restaurant_settings rs ON rs.restaurant_id = r.id
+       WHERE qi.token = ? AND r.slug = ? AND t.is_active = 1`,
+      [tableToken, restaurantSlug]
+    );
 
     if (!lookup || lookup.qr_active !== 1) {
       return jsonError(
@@ -87,16 +84,18 @@ export async function POST(request: Request) {
       return jsonError(403, "ASSISTED_DISABLED", "Please ask a waiter to place an assisted order for you.");
     }
 
-    const activeSession = db
-      .prepare(
-        `SELECT id, status, require_join_pin, join_pin
-         FROM dining_sessions
-         WHERE table_id = ? AND status IN ('open', 'final_bill_requested')
-         LIMIT 1`
-      )
-      .get(lookup.table_id) as
-      | { id: string; status: string; require_join_pin: number; join_pin: string | null }
-      | undefined;
+    const activeSession = await db.queryOne<{
+      id: string;
+      status: string;
+      require_join_pin: number;
+      join_pin: string | null;
+    }>(
+      `SELECT id, status, require_join_pin, join_pin
+       FROM dining_sessions
+       WHERE table_id = ? AND status IN ('open', 'final_bill_requested')
+       LIMIT 1`,
+      [lookup.table_id]
+    );
 
     if (!activeSession) {
       return jsonError(
@@ -114,7 +113,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check if customer already has an active session on a different table
     const existingCtx = await getCustomerContextFromCookie();
     if (
       existingCtx &&
@@ -133,7 +131,6 @@ export async function POST(request: Request) {
       );
     }
 
-    // If already a valid member of this exact active session, preserve membership cleanly
     if (existingCtx && existingCtx.diningSessionId === activeSession.id) {
       return jsonOk({
         joined: true,
@@ -146,44 +143,46 @@ export async function POST(request: Request) {
     const memberToken = generateToken(32);
     const memberTokenHash = sha256(memberToken);
 
-    const created = withTransaction((tx) => {
+    const created = await withTransaction(async (tx) => {
       if (existingCtx && existingCtx.diningSessionId !== activeSession.id) {
-        tx.prepare(`UPDATE dining_session_members SET revoked_at = datetime('now') WHERE id = ?`).run(
-          existingCtx.memberId
+        await tx.execute(
+          `UPDATE dining_session_members SET revoked_at = datetime('now') WHERE id = ?`,
+          [existingCtx.memberId]
         );
       }
 
-      const memberCountRow = tx
-        .prepare(
-          `SELECT COUNT(*) AS c FROM dining_session_members WHERE dining_session_id = ?`
-        )
-        .get(activeSession.id) as { c: number };
+      const memberCountRow = await tx.queryOne<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM dining_session_members WHERE dining_session_id = ?`,
+        [activeSession.id]
+      );
 
       const contactId = generateId("ctc");
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO customer_contact_records (id, restaurant_id, country_code, phone_number, is_verified, assisted_mode)
-         VALUES (?, ?, '+91', ?, 0, ?)`
-      ).run(contactId, lookup.restaurant_id, normalizedPhone, assistedMode ? 1 : 0);
+         VALUES (?, ?, '+91', ?, 0, ?)`,
+        [contactId, lookup.restaurant_id, normalizedPhone, assistedMode ? 1 : 0]
+      );
 
       const memberId = generateId("mem");
       const label =
         guestLabel?.trim() ||
         (normalizedPhone
           ? `Guest ••${normalizedPhone.slice(-4)}`
-          : `Table Guest ${memberCountRow.c + 1}`);
+          : `Table Guest ${(memberCountRow?.c ?? 0) + 1}`);
 
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO dining_session_members (
           id, restaurant_id, dining_session_id, contact_record_id, member_token_hash, guest_label, is_assisted
-        ) VALUES (?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        memberId,
-        lookup.restaurant_id,
-        activeSession.id,
-        contactId,
-        memberTokenHash,
-        label,
-        assistedMode ? 1 : 0
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [
+          memberId,
+          lookup.restaurant_id,
+          activeSession.id,
+          contactId,
+          memberTokenHash,
+          label,
+          assistedMode ? 1 : 0,
+        ]
       );
 
       return { memberId, label };

@@ -50,60 +50,65 @@ describe("Monetary calculations in integer paise", () => {
 });
 
 describe("Database seeding, price locking, and billing isolation", () => {
-  beforeEach(() => {
-    resetDbForTesting(":memory:");
+  beforeEach(async () => {
+    await resetDbForTesting(":memory:");
   });
 
-  it("seeds Classic Foods menu, 15 tables, variants, and RBAC accounts", () => {
-    const db = resetDbForTesting(":memory:");
-    const tablesCount = (db.prepare("SELECT COUNT(*) AS c FROM tables").get() as { c: number }).c;
-    const itemCount = (db.prepare("SELECT COUNT(*) AS c FROM menu_items").get() as { c: number }).c;
-    const fries = db
-      .prepare("SELECT price_paise, price_source FROM menu_items WHERE id = 'item_french_fries'")
-      .get() as { price_paise: number; price_source: string };
-    const gobiVariants = db
-      .prepare("SELECT COUNT(*) AS c FROM menu_item_variants WHERE menu_item_id = 'item_gobi_65'")
-      .get() as { c: number };
+  it("seeds Classic Foods menu, 15 tables, variants, and RBAC accounts", async () => {
+    const db = await resetDbForTesting(":memory:");
+    const tablesCount = (await db.queryOne<{ c: number }>("SELECT COUNT(*) AS c FROM tables"))?.c;
+    const itemCount = (await db.queryOne<{ c: number }>("SELECT COUNT(*) AS c FROM menu_items"))?.c;
+    const fries = await db.queryOne<{ price_paise: number; price_source: string }>(
+      "SELECT price_paise, price_source FROM menu_items WHERE id = 'item_french_fries'"
+    );
+    const gobiVariants = (
+      await db.queryOne<{ c: number }>(
+        "SELECT COUNT(*) AS c FROM menu_item_variants WHERE menu_item_id = 'item_gobi_65'"
+      )
+    )?.c;
 
     expect(tablesCount).toBe(15);
     expect(itemCount).toBe(92);
-    expect(fries.price_paise).toBe(13500);
-    expect(fries.price_source).toBe("swiggy_indexed");
-    expect(gobiVariants.c).toBe(2);
+    expect(fries?.price_paise).toBe(13500);
+    expect(fries?.price_source).toBe("swiggy_indexed");
+    expect(gobiVariants).toBe(2);
   });
 
-  it("excludes rejected and cancelled items from confirmed bill", () => {
-    const db = resetDbForTesting(":memory:");
+  it("excludes rejected and cancelled items from confirmed bill", async () => {
+    const db = await resetDbForTesting(":memory:");
     const sessionId = "sess_demo_01";
     const orderAccepted = generateId("ord");
     const orderRejected = generateId("ord");
 
-    db.prepare(
+    await db.execute(
       `INSERT INTO orders (id, restaurant_id, dining_session_id, round_number, status)
-       VALUES (?, 'rest_classic_foods_pallavaram', ?, 1, 'accepted')`
-    ).run(orderAccepted, sessionId);
+       VALUES (?, 'rest_classic_foods_pallavaram', ?, 1, 'accepted')`,
+      [orderAccepted, sessionId]
+    );
 
-    db.prepare(
+    await db.execute(
       `INSERT INTO order_items (
         id, restaurant_id, order_id, menu_item_id, item_name_snapshot,
         unit_price_paise, price_source_snapshot, quantity, cancelled_quantity, status
-      ) VALUES ('oi_1', 'rest_classic_foods_pallavaram', ?, 'item_french_fries', 'French Fries', 13500, 'swiggy_indexed', 2, 1, 'accepted')`
-    ).run(orderAccepted);
+      ) VALUES ('oi_1', 'rest_classic_foods_pallavaram', ?, 'item_french_fries', 'French Fries', 13500, 'swiggy_indexed', 2, 1, 'accepted')`,
+      [orderAccepted]
+    );
 
-    db.prepare(
+    await db.execute(
       `INSERT INTO orders (id, restaurant_id, dining_session_id, round_number, status, rejection_reason)
-       VALUES (?, 'rest_classic_foods_pallavaram', ?, 2, 'rejected', 'Kitchen closing')`
-    ).run(orderRejected, sessionId);
+       VALUES (?, 'rest_classic_foods_pallavaram', ?, 2, 'rejected', 'Kitchen closing')`,
+      [orderRejected, sessionId]
+    );
 
-    db.prepare(
+    await db.execute(
       `INSERT INTO order_items (
         id, restaurant_id, order_id, menu_item_id, item_name_snapshot,
         unit_price_paise, price_source_snapshot, quantity, cancelled_quantity, status
-      ) VALUES ('oi_2', 'rest_classic_foods_pallavaram', ?, 'item_veg_fried_rice', 'Veg Fried Rice', 25500, 'swiggy_indexed', 1, 0, 'rejected')`
-    ).run(orderRejected);
+      ) VALUES ('oi_2', 'rest_classic_foods_pallavaram', ?, 'item_veg_fried_rice', 'Veg Fried Rice', 25500, 'swiggy_indexed', 1, 0, 'rejected')`,
+      [orderRejected]
+    );
 
-    const totals = recalculateSessionBill(db, sessionId);
-    // Only 1 remaining French Fries (13500 paise) + 5% GST (675 paise) = 14175 paise
+    const totals = await recalculateSessionBill(db, sessionId);
     expect(totals.subtotalPaise).toBe(13500);
     expect(totals.taxPaise).toBe(675);
     expect(totals.totalPaise).toBe(14175);

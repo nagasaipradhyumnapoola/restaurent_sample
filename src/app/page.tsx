@@ -7,25 +7,24 @@ import { VegMark } from "@/components/VegMark";
 
 export const dynamic = "force-dynamic";
 
-export default function PilotHomePage() {
-  const db = getDb();
-  const restaurant = getRestaurantPublicConfig(db, "classic-foods")!;
-  const tables = db
-    .prepare(
-      `SELECT t.table_number, t.display_label, qi.token,
-              ds.status AS session_status
-       FROM tables t
-       JOIN qr_identifiers qi ON qi.table_id = t.id AND qi.is_active = 1
-       LEFT JOIN dining_sessions ds ON ds.table_id = t.id AND ds.status IN ('open', 'final_bill_requested', 'settled')
-       WHERE t.restaurant_id = ? AND t.table_number IN (1, 2, 3, 6)
-       ORDER BY t.table_number ASC`
-    )
-    .all(restaurant.id) as Array<{
+export default async function PilotHomePage() {
+  const db = await getDb();
+  const restaurant = (await getRestaurantPublicConfig(db, "classic-foods"))!;
+  const tables = await db.queryAll<{
     table_number: number;
     display_label: string;
     token: string;
     session_status: string | null;
-  }>;
+  }>(
+    `SELECT t.table_number, t.display_label, qi.token,
+            ds.status AS session_status
+     FROM tables t
+     JOIN qr_identifiers qi ON qi.table_id = t.id AND qi.is_active = 1
+     LEFT JOIN dining_sessions ds ON ds.table_id = t.id AND ds.status IN ('open', 'final_bill_requested', 'settled')
+     WHERE t.restaurant_id = ? AND t.table_number IN (1, 2, 3, 6)
+     ORDER BY t.table_number ASC`,
+    [restaurant.id]
+  );
 
   return (
     <main className="mx-auto min-h-dvh max-w-xl px-6 py-10">

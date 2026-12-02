@@ -41,12 +41,11 @@ export async function POST(
       return jsonError(400, "REASON_REQUIRED", "Please provide an explanation when rejecting an order.");
     }
 
-    const result = withTransaction((tx) => {
-      const order = tx
-        .prepare(`SELECT * FROM orders WHERE id = ? AND restaurant_id = ?`)
-        .get(id, staff.restaurantId) as
-        | { id: string; dining_session_id: string; status: string }
-        | undefined;
+    const result = await withTransaction(async (tx) => {
+      const order = await tx.queryOne<{ id: string; dining_session_id: string; status: string }>(
+        `SELECT * FROM orders WHERE id = ? AND restaurant_id = ?`,
+        [id, staff.restaurantId]
+      );
 
       if (!order) {
         return { error: jsonError(404, "ORDER_NOT_FOUND", "Order not found.") };
@@ -54,7 +53,6 @@ export async function POST(
 
       const nextStatus = ACTION_TO_STATUS[action];
 
-      // Validate state transitions
       const validFrom: Record<string, string[]> = {
         accepted: ["awaiting_approval"],
         rejected: ["awaiting_approval"],
@@ -74,55 +72,68 @@ export async function POST(
       }
 
       if (nextStatus === "accepted") {
-        // Lock current price at acceptance time so future menu price edits never alter accepted rounds
-        const orderItems = tx
-          .prepare(`SELECT id, menu_item_id, variant_id FROM order_items WHERE order_id = ?`)
-          .all(order.id) as Array<{ id: string; menu_item_id: string; variant_id: string | null }>;
+        const orderItems = await tx.queryAll<{
+          id: string;
+          menu_item_id: string;
+          variant_id: string | null;
+        }>(`SELECT id, menu_item_id, variant_id FROM order_items WHERE order_id = ?`, [order.id]);
 
         for (const oi of orderItems) {
           if (oi.variant_id) {
-            const v = tx
-              .prepare(`SELECT price_paise FROM menu_item_variants WHERE id = ?`)
-              .get(oi.variant_id) as { price_paise: number } | undefined;
+            const v = await tx.queryOne<{ price_paise: number }>(
+              `SELECT price_paise FROM menu_item_variants WHERE id = ?`,
+              [oi.variant_id]
+            );
             if (v) {
-              tx.prepare(`UPDATE order_items SET unit_price_paise = ? WHERE id = ?`).run(v.price_paise, oi.id);
+              await tx.execute(`UPDATE order_items SET unit_price_paise = ? WHERE id = ?`, [
+                v.price_paise,
+                oi.id,
+              ]);
             }
           } else {
-            const m = tx
-              .prepare(`SELECT price_paise FROM menu_items WHERE id = ?`)
-              .get(oi.menu_item_id) as { price_paise: number } | undefined;
+            const m = await tx.queryOne<{ price_paise: number }>(
+              `SELECT price_paise FROM menu_items WHERE id = ?`,
+              [oi.menu_item_id]
+            );
             if (m) {
-              tx.prepare(`UPDATE order_items SET unit_price_paise = ? WHERE id = ?`).run(m.price_paise, oi.id);
+              await tx.execute(`UPDATE order_items SET unit_price_paise = ? WHERE id = ?`, [
+                m.price_paise,
+                oi.id,
+              ]);
             }
           }
         }
 
-        tx.prepare(
+        await tx.execute(
           `UPDATE orders
            SET status = 'accepted', approved_by_staff_id = ?, approved_at = datetime('now'), updated_at = datetime('now')
-           WHERE id = ?`
-        ).run(staff.staffId, order.id);
+           WHERE id = ?`,
+          [staff.staffId, order.id]
+        );
       } else if (nextStatus === "rejected") {
-        tx.prepare(
+        await tx.execute(
           `UPDATE orders
            SET status = 'rejected', rejection_reason = ?, approved_by_staff_id = ?, updated_at = datetime('now')
-           WHERE id = ?`
-        ).run(rejectionReason, staff.staffId, order.id);
+           WHERE id = ?`,
+          [rejectionReason, staff.staffId, order.id]
+        );
       } else {
-        tx.prepare(
-          `UPDATE orders SET status = ?, updated_at = datetime('now') WHERE id = ?`
-        ).run(nextStatus, order.id);
+        await tx.execute(`UPDATE orders SET status = ?, updated_at = datetime('now') WHERE id = ?`, [
+          nextStatus,
+          order.id,
+        ]);
       }
 
-      tx.prepare(
+      await tx.execute(
         `UPDATE order_items
          SET status = ?, updated_at = datetime('now')
-         WHERE order_id = ? AND status NOT IN ('cancelled', 'rejected')`
-      ).run(nextStatus, order.id);
+         WHERE order_id = ? AND status NOT IN ('cancelled', 'rejected')`,
+        [nextStatus, order.id]
+      );
 
-      recalculateSessionBill(tx, order.dining_session_id);
+      await recalculateSessionBill(tx, order.dining_session_id);
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: staff.restaurantId,
         actorType: "staff",
         actorId: staff.staffId,

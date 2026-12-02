@@ -29,32 +29,30 @@ export async function POST(request: Request) {
     }
 
     const { idempotencyKey } = parsed.data;
-    const db = getDb();
+    const db = await getDb();
 
-    const existingKey = db
-      .prepare(`SELECT response_json FROM idempotency_keys WHERE key = ? AND scope = ?`)
-      .get(idempotencyKey, `order:${ctx.diningSessionId}`) as
-      | { response_json: string }
-      | undefined;
+    const existingKey = await db.queryOne<{ response_json: string }>(
+      `SELECT response_json FROM idempotency_keys WHERE key = ? AND scope = ?`,
+      [idempotencyKey, `order:${ctx.diningSessionId}`]
+    );
 
     if (existingKey) {
       return jsonOk(JSON.parse(existingKey.response_json));
     }
 
-    const txResult = withTransaction((tx) => {
-      // Double-check idempotency inside transaction
-      const lockedKey = tx
-        .prepare(`SELECT response_json FROM idempotency_keys WHERE key = ? AND scope = ?`)
-        .get(idempotencyKey, `order:${ctx.diningSessionId}`) as
-        | { response_json: string }
-        | undefined;
+    const txResult = await withTransaction(async (tx) => {
+      const lockedKey = await tx.queryOne<{ response_json: string }>(
+        `SELECT response_json FROM idempotency_keys WHERE key = ? AND scope = ?`,
+        [idempotencyKey, `order:${ctx.diningSessionId}`]
+      );
       if (lockedKey) {
         return { replay: JSON.parse(lockedKey.response_json) };
       }
 
-      const session = tx
-        .prepare(`SELECT status FROM dining_sessions WHERE id = ?`)
-        .get(ctx.diningSessionId) as { status: string } | undefined;
+      const session = await tx.queryOne<{ status: string }>(
+        `SELECT status FROM dining_sessions WHERE id = ?`,
+        [ctx.diningSessionId]
+      );
 
       if (!session || session.status === "closed" || session.status === "settled") {
         return {
@@ -66,35 +64,24 @@ export async function POST(request: Request) {
         };
       }
 
-      const settings = tx
-        .prepare(`SELECT order_approval_required FROM restaurant_settings WHERE restaurant_id = ?`)
-        .get(ctx.restaurantId) as { order_approval_required: number } | undefined;
+      const settings = await tx.queryOne<{ order_approval_required: number }>(
+        `SELECT order_approval_required FROM restaurant_settings WHERE restaurant_id = ?`,
+        [ctx.restaurantId]
+      );
 
       const approvalRequired = settings ? settings.order_approval_required === 1 : true;
       const initialStatus = approvalRequired ? "awaiting_approval" : "accepted";
 
-      const cart = tx
-        .prepare(`SELECT id FROM shared_carts WHERE dining_session_id = ?`)
-        .get(ctx.diningSessionId) as { id: string } | undefined;
+      const cart = await tx.queryOne<{ id: string }>(
+        `SELECT id FROM shared_carts WHERE dining_session_id = ?`,
+        [ctx.diningSessionId]
+      );
 
       if (!cart) {
         return { error: jsonError(404, "CART_NOT_FOUND", "Table cart not found.") };
       }
 
-      const cartRows = tx
-        .prepare(
-          `SELECT ci.id, ci.menu_item_id, ci.variant_id, ci.quantity, ci.special_instructions,
-                  mi.display_name, mi.price_paise AS item_price_paise, mi.price_source AS item_price_source,
-                  mi.portion_size AS item_portion, mi.is_available AS item_available,
-                  mv.name AS variant_name, mv.portion_size AS variant_portion,
-                  mv.price_paise AS variant_price_paise, mv.price_source AS variant_price_source,
-                  mv.is_available AS variant_available
-           FROM cart_items ci
-           JOIN menu_items mi ON mi.id = ci.menu_item_id
-           LEFT JOIN menu_item_variants mv ON mv.id = ci.variant_id
-           WHERE ci.cart_id = ?`
-        )
-        .all(cart.id) as Array<{
+      const cartRows = await tx.queryAll<{
         id: string;
         menu_item_id: string;
         variant_id: string | null;
@@ -110,7 +97,19 @@ export async function POST(request: Request) {
         variant_price_paise: number | null;
         variant_price_source: string | null;
         variant_available: number | null;
-      }>;
+      }>(
+        `SELECT ci.id, ci.menu_item_id, ci.variant_id, ci.quantity, ci.special_instructions,
+                mi.display_name, mi.price_paise AS item_price_paise, mi.price_source AS item_price_source,
+                mi.portion_size AS item_portion, mi.is_available AS item_available,
+                mv.name AS variant_name, mv.portion_size AS variant_portion,
+                mv.price_paise AS variant_price_paise, mv.price_source AS variant_price_source,
+                mv.is_available AS variant_available
+         FROM cart_items ci
+         JOIN menu_items mi ON mi.id = ci.menu_item_id
+         LEFT JOIN menu_item_variants mv ON mv.id = ci.variant_id
+         WHERE ci.cart_id = ?`,
+        [cart.id]
+      );
 
       if (cartRows.length === 0) {
         return {
@@ -131,35 +130,29 @@ export async function POST(request: Request) {
         };
       }
 
-      const roundRow = tx
-        .prepare(`SELECT COALESCE(MAX(round_number), 0) AS max_round FROM orders WHERE dining_session_id = ?`)
-        .get(ctx.diningSessionId) as { max_round: number };
+      const roundRow = await tx.queryOne<{ max_round: number }>(
+        `SELECT COALESCE(MAX(round_number), 0) AS max_round FROM orders WHERE dining_session_id = ?`,
+        [ctx.diningSessionId]
+      );
 
-      const roundNumber = roundRow.max_round + 1;
+      const roundNumber = (roundRow?.max_round ?? 0) + 1;
       const orderId = generateId("ord");
 
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO orders (
           id, restaurant_id, dining_session_id, round_number, status, submitted_by_member_id, idempotency_key,
           approved_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        orderId,
-        ctx.restaurantId,
-        ctx.diningSessionId,
-        roundNumber,
-        initialStatus,
-        ctx.memberId,
-        idempotencyKey,
-        approvalRequired ? null : new Date().toISOString()
-      );
-
-      const insertOrderItem = tx.prepare(
-        `INSERT INTO order_items (
-          id, restaurant_id, order_id, menu_item_id, variant_id,
-          item_name_snapshot, variant_name_snapshot, portion_snapshot,
-          unit_price_paise, price_source_snapshot, quantity, special_instructions, status
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          orderId,
+          ctx.restaurantId,
+          ctx.diningSessionId,
+          roundNumber,
+          initialStatus,
+          ctx.memberId,
+          idempotencyKey,
+          approvalRequired ? null : new Date().toISOString(),
+        ]
       );
 
       for (const row of cartRows) {
@@ -167,42 +160,50 @@ export async function POST(request: Request) {
           row.variant_id && row.variant_price_paise != null ? row.variant_price_paise : row.item_price_paise;
         const priceSource = row.variant_price_source ?? row.item_price_source;
         const portion = row.variant_portion ?? row.item_portion;
-        insertOrderItem.run(
-          generateId("oi"),
-          ctx.restaurantId,
-          orderId,
-          row.menu_item_id,
-          row.variant_id,
-          row.display_name,
-          row.variant_name,
-          portion,
-          unitPrice,
-          priceSource,
-          row.quantity,
-          row.special_instructions,
-          initialStatus
+        await tx.execute(
+          `INSERT INTO order_items (
+            id, restaurant_id, order_id, menu_item_id, variant_id,
+            item_name_snapshot, variant_name_snapshot, portion_snapshot,
+            unit_price_paise, price_source_snapshot, quantity, special_instructions, status
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            generateId("oi"),
+            ctx.restaurantId,
+            orderId,
+            row.menu_item_id,
+            row.variant_id,
+            row.display_name,
+            row.variant_name,
+            portion,
+            unitPrice,
+            priceSource,
+            row.quantity,
+            row.special_instructions,
+            initialStatus,
+          ]
         );
       }
 
-      // Clear submitted items from the shared cart
-      tx.prepare(`DELETE FROM cart_items WHERE cart_id = ?`).run(cart.id);
-      tx.prepare(
-        `UPDATE shared_carts SET version = version + 1, updated_at = datetime('now') WHERE id = ?`
-      ).run(cart.id);
+      await tx.execute(`DELETE FROM cart_items WHERE cart_id = ?`, [cart.id]);
+      await tx.execute(
+        `UPDATE shared_carts SET version = version + 1, updated_at = datetime('now') WHERE id = ?`,
+        [cart.id]
+      );
 
-      // Reopen bill status if final bill was requested before adding another round
-      tx.prepare(
-        `UPDATE dining_sessions SET status = 'open' WHERE id = ? AND status = 'final_bill_requested'`
-      ).run(ctx.diningSessionId);
-      tx.prepare(
-        `UPDATE bills SET status = 'open' WHERE dining_session_id = ? AND status = 'final_requested'`
-      ).run(ctx.diningSessionId);
+      await tx.execute(
+        `UPDATE dining_sessions SET status = 'open' WHERE id = ? AND status = 'final_bill_requested'`,
+        [ctx.diningSessionId]
+      );
+      await tx.execute(
+        `UPDATE bills SET status = 'open' WHERE dining_session_id = ? AND status = 'final_requested'`,
+        [ctx.diningSessionId]
+      );
 
       if (!approvalRequired) {
-        recalculateSessionBill(tx, ctx.diningSessionId);
+        await recalculateSessionBill(tx, ctx.diningSessionId);
       }
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: ctx.restaurantId,
         actorType: "customer",
         actorId: ctx.memberId,
@@ -212,7 +213,7 @@ export async function POST(request: Request) {
         metadata: { roundNumber, itemCount: cartRows.length, approvalRequired },
       });
 
-      const snapshot = getCustomerSessionSnapshot(tx, ctx.diningSessionId, ctx.memberId);
+      const snapshot = await getCustomerSessionSnapshot(tx, ctx.diningSessionId, ctx.memberId);
       const responsePayload = {
         orderId,
         roundNumber,
@@ -220,9 +221,10 @@ export async function POST(request: Request) {
         snapshot,
       };
 
-      tx.prepare(
-        `INSERT INTO idempotency_keys (key, scope, response_json) VALUES (?, ?, ?)`
-      ).run(idempotencyKey, `order:${ctx.diningSessionId}`, JSON.stringify(responsePayload));
+      await tx.execute(
+        `INSERT INTO idempotency_keys (key, scope, response_json) VALUES (?, ?, ?)`,
+        [idempotencyKey, `order:${ctx.diningSessionId}`, JSON.stringify(responsePayload)]
+      );
 
       return { payload: responsePayload };
     });

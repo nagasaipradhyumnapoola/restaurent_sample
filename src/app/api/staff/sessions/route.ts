@@ -19,26 +19,26 @@ export async function POST(request: Request) {
 
     let affectedSessionId: string | undefined;
 
-    const result = withTransaction((tx) => {
+    const result = await withTransaction(async (tx) => {
       if (action === "open") {
         if (!tableId) {
           return { error: jsonError(400, "TABLE_REQUIRED", "tableId is required to open a session.") };
         }
-        const table = tx
-          .prepare(`SELECT * FROM tables WHERE id = ? AND restaurant_id = ?`)
-          .get(tableId, staff.restaurantId) as
-          | { id: string; branch_id: string; table_number: number; display_label: string }
-          | undefined;
+        const table = await tx.queryOne<{
+          id: string;
+          branch_id: string;
+          table_number: number;
+          display_label: string;
+        }>(`SELECT * FROM tables WHERE id = ? AND restaurant_id = ?`, [tableId, staff.restaurantId]);
 
         if (!table) {
           return { error: jsonError(404, "TABLE_NOT_FOUND", "Table not found.") };
         }
 
-        const existing = tx
-          .prepare(
-            `SELECT id, status FROM dining_sessions WHERE table_id = ? AND status IN ('open', 'final_bill_requested', 'settled')`
-          )
-          .get(tableId) as { id: string; status: string } | undefined;
+        const existing = await tx.queryOne<{ id: string; status: string }>(
+          `SELECT id, status FROM dining_sessions WHERE table_id = ? AND status IN ('open', 'final_bill_requested', 'settled')`,
+          [tableId]
+        );
 
         if (existing) {
           return {
@@ -50,41 +50,47 @@ export async function POST(request: Request) {
           };
         }
 
-        const settings = tx
-          .prepare(`SELECT tax_rate_bps, tax_inclusive FROM restaurant_settings WHERE restaurant_id = ?`)
-          .get(staff.restaurantId) as { tax_rate_bps: number; tax_inclusive: number };
+        const settings = await tx.queryOne<{ tax_rate_bps: number; tax_inclusive: number }>(
+          `SELECT tax_rate_bps, tax_inclusive FROM restaurant_settings WHERE restaurant_id = ?`,
+          [staff.restaurantId]
+        );
 
         const newSessionId = generateId("sess");
         affectedSessionId = newSessionId;
-        tx.prepare(
+        await tx.execute(
           `INSERT INTO dining_sessions (
             id, restaurant_id, branch_id, table_id, status, join_secret, opened_by_staff_id
-          ) VALUES (?, ?, ?, ?, 'open', ?, ?)`
-        ).run(newSessionId, staff.restaurantId, table.branch_id, table.id, generateId("sec"), staff.staffId);
-
-        tx.prepare(
-          `INSERT INTO shared_carts (id, restaurant_id, dining_session_id, version) VALUES (?, ?, ?, 1)`
-        ).run(generateId("cart"), staff.restaurantId, newSessionId);
-
-        const billCount = (
-          tx.prepare(`SELECT COUNT(*) AS c FROM bills WHERE restaurant_id = ?`).get(staff.restaurantId) as {
-            c: number;
-          }
-        ).c;
-        const billNum = `CF-${1001 + billCount}`;
-        tx.prepare(
-          `INSERT INTO bills (id, restaurant_id, dining_session_id, bill_number, status, tax_rate_bps, tax_inclusive)
-           VALUES (?, ?, ?, ?, 'open', ?, ?)`
-        ).run(
-          generateId("bill"),
-          staff.restaurantId,
-          newSessionId,
-          billNum,
-          settings?.tax_rate_bps ?? 500,
-          settings?.tax_inclusive ?? 0
+          ) VALUES (?, ?, ?, ?, 'open', ?, ?)`,
+          [newSessionId, staff.restaurantId, table.branch_id, table.id, generateId("sec"), staff.staffId]
         );
 
-        writeAuditLog(tx, {
+        await tx.execute(
+          `INSERT INTO shared_carts (id, restaurant_id, dining_session_id, version) VALUES (?, ?, ?, 1)`,
+          [generateId("cart"), staff.restaurantId, newSessionId]
+        );
+
+        const billCount =
+          (
+            await tx.queryOne<{ c: number }>(
+              `SELECT COUNT(*) AS c FROM bills WHERE restaurant_id = ?`,
+              [staff.restaurantId]
+            )
+          )?.c ?? 0;
+        const billNum = `CF-${1001 + billCount}`;
+        await tx.execute(
+          `INSERT INTO bills (id, restaurant_id, dining_session_id, bill_number, status, tax_rate_bps, tax_inclusive)
+           VALUES (?, ?, ?, ?, 'open', ?, ?)`,
+          [
+            generateId("bill"),
+            staff.restaurantId,
+            newSessionId,
+            billNum,
+            settings?.tax_rate_bps ?? 500,
+            settings?.tax_inclusive ?? 0,
+          ]
+        );
+
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,
@@ -101,9 +107,10 @@ export async function POST(request: Request) {
         if (!sessionId) {
           return { error: jsonError(400, "SESSION_REQUIRED", "sessionId is required to close a session.") };
         }
-        const session = tx
-          .prepare(`SELECT * FROM dining_sessions WHERE id = ? AND restaurant_id = ?`)
-          .get(sessionId, staff.restaurantId) as { id: string; status: string } | undefined;
+        const session = await tx.queryOne<{ id: string; status: string }>(
+          `SELECT * FROM dining_sessions WHERE id = ? AND restaurant_id = ?`,
+          [sessionId, staff.restaurantId]
+        );
 
         if (!session) {
           return { error: jsonError(404, "SESSION_NOT_FOUND", "Dining session not found.") };
@@ -112,12 +119,12 @@ export async function POST(request: Request) {
           return { sessionId, status: "closed" };
         }
 
-        // Prevent closing a table with unpaid confirmed items unless settled or force-closed with 0 billable total
-        const bill = tx
-          .prepare(`SELECT status, total_paise FROM bills WHERE dining_session_id = ?`)
-          .get(sessionId) as { status: string; total_paise: number };
+        const bill = await tx.queryOne<{ status: string; total_paise: number }>(
+          `SELECT status, total_paise FROM bills WHERE dining_session_id = ?`,
+          [sessionId]
+        );
 
-        if (bill.total_paise > 0 && bill.status !== "settled" && !body?.forceClose) {
+        if (bill && bill.total_paise > 0 && bill.status !== "settled" && !body?.forceClose) {
           return {
             error: jsonError(
               409,
@@ -128,18 +135,19 @@ export async function POST(request: Request) {
         }
 
         affectedSessionId = sessionId;
-        tx.prepare(
+        await tx.execute(
           `UPDATE dining_sessions
            SET status = 'closed', closed_by_staff_id = ?, closed_at = datetime('now')
-           WHERE id = ?`
-        ).run(staff.staffId, sessionId);
+           WHERE id = ?`,
+          [staff.staffId, sessionId]
+        );
 
-        // Revoke active member tokens for clean session isolation
-        tx.prepare(
-          `UPDATE dining_session_members SET revoked_at = datetime('now') WHERE dining_session_id = ? AND revoked_at IS NULL`
-        ).run(sessionId);
+        await tx.execute(
+          `UPDATE dining_session_members SET revoked_at = datetime('now') WHERE dining_session_id = ? AND revoked_at IS NULL`,
+          [sessionId]
+        );
 
-        writeAuditLog(tx, {
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,
@@ -151,13 +159,13 @@ export async function POST(request: Request) {
         return { sessionId, status: "closed" };
       }
 
-      // reopen
       if (!sessionId) {
         return { error: jsonError(400, "SESSION_REQUIRED", "sessionId is required to reopen.") };
       }
-      const session = tx
-        .prepare(`SELECT * FROM dining_sessions WHERE id = ? AND restaurant_id = ?`)
-        .get(sessionId, staff.restaurantId) as { id: string; status: string } | undefined;
+      const session = await tx.queryOne<{ id: string; status: string }>(
+        `SELECT * FROM dining_sessions WHERE id = ? AND restaurant_id = ?`,
+        [sessionId, staff.restaurantId]
+      );
 
       if (!session || session.status === "closed") {
         return {
@@ -170,16 +178,18 @@ export async function POST(request: Request) {
       }
 
       affectedSessionId = sessionId;
-      tx.prepare(
+      await tx.execute(
         `UPDATE dining_sessions
          SET status = 'open', reopened_count = reopened_count + 1
-         WHERE id = ?`
-      ).run(sessionId);
-      tx.prepare(
-        `UPDATE bills SET status = 'open', updated_at = datetime('now') WHERE dining_session_id = ? AND status != 'settled'`
-      ).run(sessionId);
+         WHERE id = ?`,
+        [sessionId]
+      );
+      await tx.execute(
+        `UPDATE bills SET status = 'open', updated_at = datetime('now') WHERE dining_session_id = ? AND status != 'settled'`,
+        [sessionId]
+      );
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: staff.restaurantId,
         actorType: "staff",
         actorId: staff.staffId,

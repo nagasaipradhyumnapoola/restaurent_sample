@@ -12,15 +12,12 @@ export async function PATCH(
     const ctx = await requireActiveCustomer(true);
     const { id } = await context.params;
 
-    const result = withTransaction((tx) => {
-      const reqRow = tx
-        .prepare(
-          `SELECT id, status, request_label FROM service_requests
-           WHERE id = ? AND dining_session_id = ?`
-        )
-        .get(id, ctx.diningSessionId) as
-        | { id: string; status: string; request_label: string }
-        | undefined;
+    const result = await withTransaction(async (tx) => {
+      const reqRow = await tx.queryOne<{ id: string; status: string; request_label: string }>(
+        `SELECT id, status, request_label FROM service_requests
+         WHERE id = ? AND dining_session_id = ?`,
+        [id, ctx.diningSessionId]
+      );
 
       if (!reqRow) {
         return { error: jsonError(404, "REQUEST_NOT_FOUND", "Assistance request not found.") };
@@ -35,11 +32,12 @@ export async function PATCH(
         };
       }
 
-      tx.prepare(
-        `UPDATE service_requests SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`
-      ).run(id);
+      await tx.execute(
+        `UPDATE service_requests SET status = 'cancelled', cancelled_at = datetime('now') WHERE id = ?`,
+        [id]
+      );
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: ctx.restaurantId,
         actorType: "customer",
         actorId: ctx.memberId,

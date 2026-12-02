@@ -20,13 +20,13 @@ export async function GET() {
       return jsonError(403, "SESSION_CLOSED", "This dining session has been closed.");
     }
 
-    const db = getDb();
-    const snapshot = getCustomerSessionSnapshot(db, ctx.diningSessionId, ctx.memberId);
+    const db = await getDb();
+    const snapshot = await getCustomerSessionSnapshot(db, ctx.diningSessionId, ctx.memberId);
     if (!snapshot) {
       return jsonError(404, "SESSION_NOT_FOUND", "Dining session no longer exists.");
     }
 
-    const menu = getMenuForRestaurant(db, ctx.restaurantId);
+    const menu = await getMenuForRestaurant(db, ctx.restaurantId);
     return jsonOk({
       ...snapshot,
       menu,

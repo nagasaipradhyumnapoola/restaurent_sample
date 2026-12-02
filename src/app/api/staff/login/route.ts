@@ -24,27 +24,24 @@ export async function POST(request: Request) {
       return jsonError(400, "VALIDATION_ERROR", "Username and password are required.");
     }
 
-    const db = getDb();
-    const staff = db
-      .prepare(
-        `SELECT sa.id, sa.restaurant_id, sa.username, sa.display_name, sa.password_hash, sa.is_active,
-                r.name AS role_name, r.display_name AS role_display_name
-         FROM staff_accounts sa
-         JOIN roles r ON r.id = sa.role_id
-         WHERE sa.username = ?`
-      )
-      .get(parsed.data.username) as
-      | {
-          id: string;
-          restaurant_id: string;
-          username: string;
-          display_name: string;
-          password_hash: string;
-          is_active: number;
-          role_name: string;
-          role_display_name: string;
-        }
-      | undefined;
+    const db = await getDb();
+    const staff = await db.queryOne<{
+      id: string;
+      restaurant_id: string;
+      username: string;
+      display_name: string;
+      password_hash: string;
+      is_active: number;
+      role_name: string;
+      role_display_name: string;
+    }>(
+      `SELECT sa.id, sa.restaurant_id, sa.username, sa.display_name, sa.password_hash, sa.is_active,
+              r.name AS role_name, r.display_name AS role_display_name
+       FROM staff_accounts sa
+       JOIN roles r ON r.id = sa.role_id
+       WHERE sa.username = ?`,
+      [parsed.data.username]
+    );
 
     if (!staff || staff.is_active !== 1 || !verifyPassword(parsed.data.password, staff.password_hash)) {
       return jsonError(401, "INVALID_CREDENTIALS", "Invalid staff username or password.");

@@ -24,7 +24,7 @@
 
 - **Framework:** Next.js 15 (App Router, TypeScript)
 - **UI & Styling:** Tailwind CSS v4, Radix UI Dialog primitives, Lucide Icons, `Fraunces` + `Manrope` typography
-- **Database & Realtime:** Local transactional SQLite (`node:sqlite` with WAL mode, foreign keys, and ACID transactions) + Server-Sent Events (`/api/stream/session`, `/api/stream/staff`). Includes equivalent PostgreSQL/Supabase migration in `supabase/migrations/0001_initial.sql`.
+- **Database & Realtime:** `@libsql/client` — runs zero-config on local SQLite (`.data/table-assisst.db`) during development, falls back safely to `/tmp` on ephemeral Vercel previews, and connects natively to **Turso** (`TURSO_DATABASE_URL` + `TURSO_AUTH_TOKEN`) for persistent multi-device Vercel production. Includes SSE streams (`/api/stream/session`, `/api/stream/staff`) plus visibility-aware sync polling. Equivalent PostgreSQL/Supabase migration is in `supabase/migrations/0001_initial.sql`.
 - **QR Generation:** `qrcode` (SVG + downloadable PNG cards)
 - **Testing:** Vitest (unit & DB integration) + Playwright (multi-device E2E & responsive viewports)
 
@@ -94,6 +94,18 @@ Open `http://localhost:3000` in your browser.
 - **Verified Swiggy-indexed prices (`priceSource: "swiggy_indexed"`):** French Fries (₹135), Veg Momos 5 pcs (₹165), Peri Peri Veg Momos (₹195), Bun Butter Jam (₹105), and all 10 Fried Rice dishes (₹255–₹360).
 - **Indicative demonstration prices (`priceSource: "demo"`):** Remaining categories and items (including `Watermelon Juice`, confirmed in indexed Swiggy results for `rest844683`) whose live delivery prices were behind Swiggy's automated challenge.
 - **Note on Zomato branch separation:** `classic-foods-2-pallavaram` resolves to `6/13, Sabapathy Street, Pallavaram` (a separate outlet), so its items were deliberately excluded to keep the Dharga Road menu accurate.
+
+---
+
+## Deploying to Vercel
+
+1. **Import the GitHub repo** (`nagasaipradhyumnapoola/restaurent_sample`) in Vercel.
+2. **Environment Variables (Recommended for persistent multi-device sync):**
+   - `SESSION_SECRET`: Generate a long random string (e.g. `openssl rand -hex 32`).
+   - `TURSO_DATABASE_URL`: Your Turso libSQL URL (`libsql://...`), so all customer phones and staff devices share one persistent database across serverless functions.
+   - `TURSO_AUTH_TOKEN`: Your Turso auth token.
+   - *(Note: Do **not** set `ALLOW_HTTP_COOKIES=1` on Vercel; Vercel serves HTTPS so `Secure` cookies are enabled automatically.)*
+3. **Deploy:** Vercel detects Next.js 15 and Node.js `24.x` (`engines.node`) automatically and initializes/seeds the Classic Foods schema on first request.
 
 ---
 

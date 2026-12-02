@@ -79,52 +79,50 @@ export async function getCustomerContextFromCookie(
   const payload = verifySignedPayload<CustomerCookiePayload>(tokenValue);
   if (!payload) return null;
 
-  const db = getDb();
+  const db = await getDb();
   const tokenHash = sha256(payload.memberToken);
-  const row = db
-    .prepare(
-      `SELECT
-        m.id AS member_id,
-        m.dining_session_id,
-        m.restaurant_id,
-        m.guest_label,
-        m.is_assisted,
-        m.revoked_at,
-        c.phone_number,
-        ds.status AS session_status,
-        ds.table_id,
-        t.table_number,
-        t.display_label AS table_label,
-        r.slug AS restaurant_slug
-      FROM dining_session_members m
-      JOIN customer_contact_records c ON c.id = m.contact_record_id
-      JOIN dining_sessions ds ON ds.id = m.dining_session_id
-      JOIN tables t ON t.id = ds.table_id
-      JOIN restaurants r ON r.id = m.restaurant_id
-      WHERE m.id = ? AND m.dining_session_id = ? AND m.member_token_hash = ?`
-    )
-    .get(payload.memberId, payload.diningSessionId, tokenHash) as
-    | {
-        member_id: string;
-        dining_session_id: string;
-        restaurant_id: string;
-        guest_label: string;
-        is_assisted: number;
-        revoked_at: string | null;
-        phone_number: string | null;
-        session_status: "open" | "final_bill_requested" | "settled" | "closed";
-        table_id: string;
-        table_number: number;
-        table_label: string;
-        restaurant_slug: string;
-      }
-    | undefined;
+  const row = await db.queryOne<{
+    member_id: string;
+    dining_session_id: string;
+    restaurant_id: string;
+    guest_label: string;
+    is_assisted: number;
+    revoked_at: string | null;
+    phone_number: string | null;
+    session_status: "open" | "final_bill_requested" | "settled" | "closed";
+    table_id: string;
+    table_number: number;
+    table_label: string;
+    restaurant_slug: string;
+  }>(
+    `SELECT
+      m.id AS member_id,
+      m.dining_session_id,
+      m.restaurant_id,
+      m.guest_label,
+      m.is_assisted,
+      m.revoked_at,
+      c.phone_number,
+      ds.status AS session_status,
+      ds.table_id,
+      t.table_number,
+      t.display_label AS table_label,
+      r.slug AS restaurant_slug
+    FROM dining_session_members m
+    JOIN customer_contact_records c ON c.id = m.contact_record_id
+    JOIN dining_sessions ds ON ds.id = m.dining_session_id
+    JOIN tables t ON t.id = ds.table_id
+    JOIN restaurants r ON r.id = m.restaurant_id
+    WHERE m.id = ? AND m.dining_session_id = ? AND m.member_token_hash = ?`,
+    [payload.memberId, payload.diningSessionId, tokenHash]
+  );
 
   if (!row) return null;
   if (row.revoked_at && row.session_status !== "closed") return null;
 
-  db.prepare(`UPDATE dining_session_members SET last_seen_at = datetime('now') WHERE id = ?`).run(
-    row.member_id
+  await db.execute(
+    `UPDATE dining_session_members SET last_seen_at = datetime('now') WHERE id = ?`,
+    [row.member_id]
   );
 
   const maskedPhone =
@@ -178,38 +176,34 @@ export async function getStaffContextFromCookie(
   const payload = verifySignedPayload<StaffCookiePayload>(tokenValue);
   if (!payload) return null;
 
-  const db = getDb();
-  const staff = db
-    .prepare(
-      `SELECT sa.id, sa.restaurant_id, sa.username, sa.display_name, sa.is_active,
-              r.id AS role_id, r.name AS role_name, r.display_name AS role_display_name
-       FROM staff_accounts sa
-       JOIN roles r ON r.id = sa.role_id
-       WHERE sa.id = ? AND sa.restaurant_id = ?`
-    )
-    .get(payload.staffId, payload.restaurantId) as
-    | {
-        id: string;
-        restaurant_id: string;
-        username: string;
-        display_name: string;
-        is_active: number;
-        role_id: string;
-        role_name: "manager" | "billing" | "kitchen" | "waiter";
-        role_display_name: string;
-      }
-    | undefined;
+  const db = await getDb();
+  const staff = await db.queryOne<{
+    id: string;
+    restaurant_id: string;
+    username: string;
+    display_name: string;
+    is_active: number;
+    role_id: string;
+    role_name: "manager" | "billing" | "kitchen" | "waiter";
+    role_display_name: string;
+  }>(
+    `SELECT sa.id, sa.restaurant_id, sa.username, sa.display_name, sa.is_active,
+            r.id AS role_id, r.name AS role_name, r.display_name AS role_display_name
+     FROM staff_accounts sa
+     JOIN roles r ON r.id = sa.role_id
+     WHERE sa.id = ? AND sa.restaurant_id = ?`,
+    [payload.staffId, payload.restaurantId]
+  );
 
   if (!staff || staff.is_active !== 1) return null;
 
-  const perms = db
-    .prepare(
-      `SELECT p.code
-       FROM role_permissions rp
-       JOIN permissions p ON p.id = rp.permission_id
-       WHERE rp.role_id = ?`
-    )
-    .all(staff.role_id) as Array<{ code: string }>;
+  const perms = await db.queryAll<{ code: string }>(
+    `SELECT p.code
+     FROM role_permissions rp
+     JOIN permissions p ON p.id = rp.permission_id
+     WHERE rp.role_id = ?`,
+    [staff.role_id]
+  );
 
   return {
     staffId: staff.id,

@@ -96,8 +96,10 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
 
   useEffect(() => {
     const timer = setInterval(() => {
-      if (navigator.onLine) void refreshSession();
-    }, 15_000);
+      if (navigator.onLine && document.visibilityState === "visible") {
+        void refreshSession();
+      }
+    }, 3_500);
     return () => clearInterval(timer);
   }, [refreshSession]);
 

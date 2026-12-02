@@ -9,28 +9,28 @@ export async function GET(request: Request) {
     const urlObj = new URL(request.url);
     const origin = urlObj.searchParams.get("origin") || urlObj.origin;
 
-    const db = getDb();
-    const restaurant = db
-      .prepare(`SELECT slug, name FROM restaurants WHERE id = ?`)
-      .get(staff.restaurantId) as { slug: string; name: string };
+    const db = await getDb();
+    const restaurant = (await db.queryOne<{ slug: string; name: string }>(
+      `SELECT slug, name FROM restaurants WHERE id = ?`,
+      [staff.restaurantId]
+    ))!;
 
-    const rows = db
-      .prepare(
-        `SELECT t.id AS table_id, t.table_number, t.display_label, t.seating_capacity,
-                qi.token, qi.rotated_at
-         FROM tables t
-         JOIN qr_identifiers qi ON qi.table_id = t.id AND qi.is_active = 1
-         WHERE t.restaurant_id = ? AND t.is_active = 1
-         ORDER BY t.table_number ASC`
-      )
-      .all(staff.restaurantId) as Array<{
+    const rows = await db.queryAll<{
       table_id: string;
       table_number: number;
       display_label: string;
       seating_capacity: number;
       token: string;
       rotated_at: string | null;
-    }>;
+    }>(
+      `SELECT t.id AS table_id, t.table_number, t.display_label, t.seating_capacity,
+              qi.token, qi.rotated_at
+       FROM tables t
+       JOIN qr_identifiers qi ON qi.table_id = t.id AND qi.is_active = 1
+       WHERE t.restaurant_id = ? AND t.is_active = 1
+       ORDER BY t.table_number ASC`,
+      [staff.restaurantId]
+    );
 
     const cards = await Promise.all(
       rows.map(async (row) => {

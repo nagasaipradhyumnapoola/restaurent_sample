@@ -2,6 +2,7 @@ import { getStaffContextFromCookie } from "@/lib/auth";
 import { subscribeRestaurantEvents } from "@/lib/realtime";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export async function GET(request: Request) {
   const staff = await getStaffContextFromCookie();

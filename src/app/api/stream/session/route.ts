@@ -2,6 +2,7 @@ import { getCustomerContextFromCookie } from "@/lib/auth";
 import { subscribeSessionEvents } from "@/lib/realtime";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 
 export async function GET(request: Request) {
   const ctx = await getCustomerContextFromCookie();

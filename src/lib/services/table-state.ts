@@ -1,4 +1,4 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DbRunner } from "@/lib/db";
 
 export interface RestaurantPublicConfig {
   id: string;
@@ -39,37 +39,32 @@ export interface RestaurantPublicConfig {
   };
 }
 
-export function getRestaurantPublicConfig(
-  db: DatabaseSync,
+export async function getRestaurantPublicConfig(
+  db: DbRunner,
   restaurantIdOrSlug: string
-): RestaurantPublicConfig | null {
-  const restaurant = db
-    .prepare(
-      `SELECT * FROM restaurants WHERE id = ? OR slug = ? LIMIT 1`
-    )
-    .get(restaurantIdOrSlug, restaurantIdOrSlug) as
-    | {
-        id: string;
-        slug: string;
-        name: string;
-        legal_name: string;
-        tagline: string | null;
-        primary_color: string;
-        accent_color: string;
-        background_color: string;
-        surface_color: string;
-        text_color: string;
-        heading_font: string;
-        body_font: string;
-        is_pure_veg: number;
-      }
-    | undefined;
+): Promise<RestaurantPublicConfig | null> {
+  const restaurant = await db.queryOne<{
+    id: string;
+    slug: string;
+    name: string;
+    legal_name: string;
+    tagline: string | null;
+    primary_color: string;
+    accent_color: string;
+    background_color: string;
+    surface_color: string;
+    text_color: string;
+    heading_font: string;
+    body_font: string;
+    is_pure_veg: number;
+  }>(
+    `SELECT * FROM restaurants WHERE id = ? OR slug = ? LIMIT 1`,
+    [restaurantIdOrSlug, restaurantIdOrSlug]
+  );
 
   if (!restaurant) return null;
 
-  const branch = db
-    .prepare(`SELECT * FROM branches WHERE restaurant_id = ? AND is_active = 1 LIMIT 1`)
-    .get(restaurant.id) as {
+  const branch = (await db.queryOne<{
     id: string;
     name: string;
     address_line: string;
@@ -77,11 +72,9 @@ export function getRestaurantPublicConfig(
     state: string;
     postal_code: string;
     opening_hours_json: string;
-  };
+  }>(`SELECT * FROM branches WHERE restaurant_id = ? AND is_active = 1 LIMIT 1`, [restaurant.id]))!;
 
-  const settings = db
-    .prepare(`SELECT * FROM restaurant_settings WHERE restaurant_id = ?`)
-    .get(restaurant.id) as {
+  const settings = (await db.queryOne<{
     currency_code: string;
     tax_rate_bps: number;
     tax_inclusive: number;
@@ -94,7 +87,7 @@ export function getRestaurantPublicConfig(
     show_billing_contact: number;
     billing_contact_phone: string | null;
     allow_assisted_ordering: number;
-  };
+  }>(`SELECT * FROM restaurant_settings WHERE restaurant_id = ?`, [restaurant.id]))!;
 
   let openingHours: Record<string, string> = {};
   try {
@@ -136,58 +129,52 @@ export function getRestaurantPublicConfig(
       requestEscalationMinutes: settings.request_escalation_minutes,
       showManagerContact: settings.show_manager_contact === 1,
       managerContactPhone: settings.show_manager_contact === 1 ? settings.manager_contact_phone : null,
-      showBillingContact: settings.show_billing_contact === 1 ? true : false,
+      showBillingContact: settings.show_billing_contact === 1,
       billingContactPhone: settings.show_billing_contact === 1 ? settings.billing_contact_phone : null,
       allowAssistedOrdering: settings.allow_assisted_ordering === 1,
     },
   };
 }
 
-export function escalateOverdueServiceRequests(db: DatabaseSync, restaurantId: string): number {
-  const settings = db
-    .prepare(`SELECT request_escalation_minutes FROM restaurant_settings WHERE restaurant_id = ?`)
-    .get(restaurantId) as { request_escalation_minutes: number } | undefined;
+export async function escalateOverdueServiceRequests(
+  db: DbRunner,
+  restaurantId: string
+): Promise<number> {
+  const settings = await db.queryOne<{ request_escalation_minutes: number }>(
+    `SELECT request_escalation_minutes FROM restaurant_settings WHERE restaurant_id = ?`,
+    [restaurantId]
+  );
 
   const mins = Math.max(1, settings?.request_escalation_minutes ?? 5);
-  const res = db
-    .prepare(
-      `UPDATE service_requests
-       SET escalated_at = datetime('now')
-       WHERE restaurant_id = ?
-         AND status = 'requested'
-         AND escalated_at IS NULL
-         AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now')`
-    )
-    .run(restaurantId, mins);
+  const res = await db.execute(
+    `UPDATE service_requests
+     SET escalated_at = datetime('now')
+     WHERE restaurant_id = ?
+       AND status = 'requested'
+       AND escalated_at IS NULL
+       AND datetime(created_at, '+' || ? || ' minutes') <= datetime('now')`,
+    [restaurantId, mins]
+  );
 
-  return Number(res.changes ?? 0);
+  return res.rowsAffected;
 }
 
-export function getMenuForRestaurant(db: DatabaseSync, restaurantId: string) {
-  const categories = db
-    .prepare(
-      `SELECT id, name, slug, description, display_order
-       FROM menu_categories
-       WHERE restaurant_id = ? AND is_active = 1
-       ORDER BY display_order ASC`
-    )
-    .all(restaurantId) as Array<{
+export async function getMenuForRestaurant(db: DbRunner, restaurantId: string) {
+  const categories = await db.queryAll<{
     id: string;
     name: string;
     slug: string;
     description: string | null;
     display_order: number;
-  }>;
+  }>(
+    `SELECT id, name, slug, description, display_order
+     FROM menu_categories
+     WHERE restaurant_id = ? AND is_active = 1
+     ORDER BY display_order ASC`,
+    [restaurantId]
+  );
 
-  const items = db
-    .prepare(
-      `SELECT id, category_id, display_name, description, price_paise, price_source,
-              source_url, dietary_class, portion_size, is_available, image_ref, display_order
-       FROM menu_items
-       WHERE restaurant_id = ?
-       ORDER BY display_order ASC`
-    )
-    .all(restaurantId) as Array<{
+  const items = await db.queryAll<{
     id: string;
     category_id: string;
     display_name: string;
@@ -200,16 +187,16 @@ export function getMenuForRestaurant(db: DatabaseSync, restaurantId: string) {
     is_available: number;
     image_ref: string | null;
     display_order: number;
-  }>;
+  }>(
+    `SELECT id, category_id, display_name, description, price_paise, price_source,
+            source_url, dietary_class, portion_size, is_available, image_ref, display_order
+     FROM menu_items
+     WHERE restaurant_id = ?
+     ORDER BY display_order ASC`,
+    [restaurantId]
+  );
 
-  const variants = db
-    .prepare(
-      `SELECT id, menu_item_id, name, portion_size, price_paise, price_source, is_default, is_available, display_order
-       FROM menu_item_variants
-       WHERE restaurant_id = ?
-       ORDER BY display_order ASC`
-    )
-    .all(restaurantId) as Array<{
+  const variants = await db.queryAll<{
     id: string;
     menu_item_id: string;
     name: string;
@@ -219,7 +206,13 @@ export function getMenuForRestaurant(db: DatabaseSync, restaurantId: string) {
     is_default: number;
     is_available: number;
     display_order: number;
-  }>;
+  }>(
+    `SELECT id, menu_item_id, name, portion_size, price_paise, price_source, is_default, is_available, display_order
+     FROM menu_item_variants
+     WHERE restaurant_id = ?
+     ORDER BY display_order ASC`,
+    [restaurantId]
+  );
 
   const variantsByItem = new Map<string, typeof variants>();
   for (const v of variants) {
@@ -262,80 +255,63 @@ export function getMenuForRestaurant(db: DatabaseSync, restaurantId: string) {
   };
 }
 
-export function getCustomerSessionSnapshot(
-  db: DatabaseSync,
+export async function getCustomerSessionSnapshot(
+  db: DbRunner,
   diningSessionId: string,
   memberId: string
 ) {
-  const session = db
-    .prepare(
-      `SELECT ds.*, t.table_number, t.display_label AS table_label
-       FROM dining_sessions ds
-       JOIN tables t ON t.id = ds.table_id
-       WHERE ds.id = ?`
-    )
-    .get(diningSessionId) as
-    | {
-        id: string;
-        restaurant_id: string;
-        table_id: string;
-        status: string;
-        opened_at: string;
-        final_bill_requested_at: string | null;
-        settled_at: string | null;
-        closed_at: string | null;
-        table_number: number;
-        table_label: string;
-      }
-    | undefined;
+  const session = await db.queryOne<{
+    id: string;
+    restaurant_id: string;
+    table_id: string;
+    status: string;
+    opened_at: string;
+    final_bill_requested_at: string | null;
+    settled_at: string | null;
+    closed_at: string | null;
+    table_number: number;
+    table_label: string;
+  }>(
+    `SELECT ds.*, t.table_number, t.display_label AS table_label
+     FROM dining_sessions ds
+     JOIN tables t ON t.id = ds.table_id
+     WHERE ds.id = ?`,
+    [diningSessionId]
+  );
 
   if (!session) return null;
 
-  escalateOverdueServiceRequests(db, session.restaurant_id);
+  await escalateOverdueServiceRequests(db, session.restaurant_id);
 
-  const restaurant = getRestaurantPublicConfig(db, session.restaurant_id);
-  const member = db
-    .prepare(
-      `SELECT m.id, m.guest_label, m.is_assisted, c.phone_number
-       FROM dining_session_members m
-       JOIN customer_contact_records c ON c.id = m.contact_record_id
-       WHERE m.id = ? AND m.dining_session_id = ?`
-    )
-    .get(memberId, diningSessionId) as
-    | { id: string; guest_label: string; is_assisted: number; phone_number: string | null }
-    | undefined;
+  const restaurant = await getRestaurantPublicConfig(db, session.restaurant_id);
+  const member = await db.queryOne<{
+    id: string;
+    guest_label: string;
+    is_assisted: number;
+    phone_number: string | null;
+  }>(
+    `SELECT m.id, m.guest_label, m.is_assisted, c.phone_number
+     FROM dining_session_members m
+     JOIN customer_contact_records c ON c.id = m.contact_record_id
+     WHERE m.id = ? AND m.dining_session_id = ?`,
+    [memberId, diningSessionId]
+  );
 
-  const membersCount = (
-    db
-      .prepare(
-        `SELECT COUNT(*) AS c FROM dining_session_members WHERE dining_session_id = ? AND revoked_at IS NULL`
+  const membersCount =
+    (
+      await db.queryOne<{ c: number }>(
+        `SELECT COUNT(*) AS c FROM dining_session_members WHERE dining_session_id = ? AND revoked_at IS NULL`,
+        [diningSessionId]
       )
-      .get(diningSessionId) as { c: number }
-  ).c;
+    )?.c ?? 0;
 
-  const cart = db
-    .prepare(`SELECT id, version, updated_at FROM shared_carts WHERE dining_session_id = ?`)
-    .get(diningSessionId) as { id: string; version: number; updated_at: string } | undefined;
+  const cart = await db.queryOne<{ id: string; version: number; updated_at: string }>(
+    `SELECT id, version, updated_at FROM shared_carts WHERE dining_session_id = ?`,
+    [diningSessionId]
+  );
 
   const rawCartItems = cart
-    ? (db
-        .prepare(
-          `SELECT ci.id, ci.menu_item_id, ci.variant_id, ci.quantity, ci.special_instructions,
-                  ci.added_by_member_id, ci.updated_at,
-                  mi.display_name, mi.price_paise AS item_price_paise, mi.price_source AS item_price_source,
-                  mi.portion_size AS item_portion, mi.is_available AS item_available,
-                  mv.name AS variant_name, mv.portion_size AS variant_portion,
-                  mv.price_paise AS variant_price_paise, mv.price_source AS variant_price_source,
-                  mv.is_available AS variant_available,
-                  dsm.guest_label AS added_by_label
-           FROM cart_items ci
-           JOIN menu_items mi ON mi.id = ci.menu_item_id
-           LEFT JOIN menu_item_variants mv ON mv.id = ci.variant_id
-           LEFT JOIN dining_session_members dsm ON dsm.id = ci.added_by_member_id
-           WHERE ci.cart_id = ?
-           ORDER BY ci.updated_at ASC`
-        )
-        .all(cart.id) as Array<{
+    ? await db.queryAll<{
         id: string;
         menu_item_id: string;
         variant_id: string | null;
@@ -354,11 +330,28 @@ export function getCustomerSessionSnapshot(
         variant_price_source: string | null;
         variant_available: number | null;
         added_by_label: string | null;
-      }>)
+      }>(
+        `SELECT ci.id, ci.menu_item_id, ci.variant_id, ci.quantity, ci.special_instructions,
+                ci.added_by_member_id, ci.updated_at,
+                mi.display_name, mi.price_paise AS item_price_paise, mi.price_source AS item_price_source,
+                mi.portion_size AS item_portion, mi.is_available AS item_available,
+                mv.name AS variant_name, mv.portion_size AS variant_portion,
+                mv.price_paise AS variant_price_paise, mv.price_source AS variant_price_source,
+                mv.is_available AS variant_available,
+                dsm.guest_label AS added_by_label
+         FROM cart_items ci
+         JOIN menu_items mi ON mi.id = ci.menu_item_id
+         LEFT JOIN menu_item_variants mv ON mv.id = ci.variant_id
+         LEFT JOIN dining_session_members dsm ON dsm.id = ci.added_by_member_id
+         WHERE ci.cart_id = ?
+         ORDER BY ci.updated_at ASC`,
+        [cart.id]
+      )
     : [];
 
   const cartItems = rawCartItems.map((ci) => {
-    const unitPricePaise = ci.variant_id && ci.variant_price_paise != null ? ci.variant_price_paise : ci.item_price_paise;
+    const unitPricePaise =
+      ci.variant_id && ci.variant_price_paise != null ? ci.variant_price_paise : ci.item_price_paise;
     const isAvailable =
       ci.item_available === 1 && (ci.variant_id ? ci.variant_available === 1 : true);
     return {
@@ -381,16 +374,7 @@ export function getCustomerSessionSnapshot(
 
   const cartSubtotalPaise = cartItems.reduce((sum, item) => sum + item.lineTotalPaise, 0);
 
-  // Orders & Order Items & Cancellation Requests
-  const orders = db
-    .prepare(
-      `SELECT o.*, dsm.guest_label AS submitted_by_guest
-       FROM orders o
-       LEFT JOIN dining_session_members dsm ON dsm.id = o.submitted_by_member_id
-       WHERE o.dining_session_id = ?
-       ORDER BY o.round_number DESC`
-    )
-    .all(diningSessionId) as Array<{
+  const orders = await db.queryAll<{
     id: string;
     round_number: number;
     status: string;
@@ -401,17 +385,16 @@ export function getCustomerSessionSnapshot(
     approved_at: string | null;
     created_at: string;
     updated_at: string;
-  }>;
+  }>(
+    `SELECT o.*, dsm.guest_label AS submitted_by_guest
+     FROM orders o
+     LEFT JOIN dining_session_members dsm ON dsm.id = o.submitted_by_member_id
+     WHERE o.dining_session_id = ?
+     ORDER BY o.round_number DESC`,
+    [diningSessionId]
+  );
 
-  const orderItems = db
-    .prepare(
-      `SELECT oi.*
-       FROM order_items oi
-       JOIN orders o ON o.id = oi.order_id
-       WHERE o.dining_session_id = ?
-       ORDER BY oi.created_at ASC`
-    )
-    .all(diningSessionId) as Array<{
+  const orderItems = await db.queryAll<{
     id: string;
     order_id: string;
     menu_item_id: string;
@@ -426,17 +409,16 @@ export function getCustomerSessionSnapshot(
     special_instructions: string;
     status: string;
     created_at: string;
-  }>;
+  }>(
+    `SELECT oi.*
+     FROM order_items oi
+     JOIN orders o ON o.id = oi.order_id
+     WHERE o.dining_session_id = ?
+     ORDER BY oi.created_at ASC`,
+    [diningSessionId]
+  );
 
-  const cancellations = db
-    .prepare(
-      `SELECT cr.*, sa.display_name AS reviewer_name
-       FROM cancellation_requests cr
-       LEFT JOIN staff_accounts sa ON sa.id = cr.reviewed_by_staff_id
-       WHERE cr.dining_session_id = ?
-       ORDER BY cr.created_at DESC`
-    )
-    .all(diningSessionId) as Array<{
+  const cancellations = await db.queryAll<{
     id: string;
     order_id: string;
     order_item_id: string;
@@ -449,7 +431,14 @@ export function getCustomerSessionSnapshot(
     reviewer_name: string | null;
     created_at: string;
     reviewed_at: string | null;
-  }>;
+  }>(
+    `SELECT cr.*, sa.display_name AS reviewer_name
+     FROM cancellation_requests cr
+     LEFT JOIN staff_accounts sa ON sa.id = cr.reviewed_by_staff_id
+     WHERE cr.dining_session_id = ?
+     ORDER BY cr.created_at DESC`,
+    [diningSessionId]
+  );
 
   const cancellationsByItem = new Map<string, typeof cancellations>();
   for (const cr of cancellations) {
@@ -504,15 +493,7 @@ export function getCustomerSessionSnapshot(
     })),
   }));
 
-  // Assistance catalogue & requests
-  const assistanceCatalogue = db
-    .prepare(
-      `SELECT id, code, label, category, icon_name, supports_quantity, max_quantity, is_priority
-       FROM assistance_catalogue
-       WHERE restaurant_id = ? AND is_enabled = 1
-       ORDER BY display_order ASC`
-    )
-    .all(session.restaurant_id) as Array<{
+  const assistanceCatalogue = await db.queryAll<{
     id: string;
     code: string;
     label: string;
@@ -521,17 +502,15 @@ export function getCustomerSessionSnapshot(
     supports_quantity: number;
     max_quantity: number;
     is_priority: number;
-  }>;
+  }>(
+    `SELECT id, code, label, category, icon_name, supports_quantity, max_quantity, is_priority
+     FROM assistance_catalogue
+     WHERE restaurant_id = ? AND is_enabled = 1
+     ORDER BY display_order ASC`,
+    [session.restaurant_id]
+  );
 
-  const serviceRequests = db
-    .prepare(
-      `SELECT sr.*, sa.display_name AS acknowledged_by_name
-       FROM service_requests sr
-       LEFT JOIN staff_accounts sa ON sa.id = sr.acknowledged_by_staff_id
-       WHERE sr.dining_session_id = ?
-       ORDER BY sr.created_at DESC`
-    )
-    .all(diningSessionId) as Array<{
+  const serviceRequests = await db.queryAll<{
     id: string;
     request_code: string;
     request_label: string;
@@ -544,12 +523,16 @@ export function getCustomerSessionSnapshot(
     completed_at: string | null;
     cancelled_at: string | null;
     acknowledged_by_name: string | null;
-  }>;
+  }>(
+    `SELECT sr.*, sa.display_name AS acknowledged_by_name
+     FROM service_requests sr
+     LEFT JOIN staff_accounts sa ON sa.id = sr.acknowledged_by_staff_id
+     WHERE sr.dining_session_id = ?
+     ORDER BY sr.created_at DESC`,
+    [diningSessionId]
+  );
 
-  // Bill & Settlement
-  const bill = db
-    .prepare(`SELECT * FROM bills WHERE dining_session_id = ?`)
-    .get(diningSessionId) as {
+  const bill = (await db.queryOne<{
     id: string;
     bill_number: string;
     status: string;
@@ -561,26 +544,23 @@ export function getCustomerSessionSnapshot(
     tax_inclusive: number;
     finalised_at: string | null;
     updated_at: string;
-  };
+  }>(`SELECT * FROM bills WHERE dining_session_id = ?`, [diningSessionId]))!;
 
-  const settlement = db
-    .prepare(
-      `SELECT sr.*, sa.display_name AS recorded_by_name
-       FROM settlement_records sr
-       LEFT JOIN staff_accounts sa ON sa.id = sr.recorded_by_staff_id
-       WHERE sr.dining_session_id = ?
-       ORDER BY sr.settled_at DESC LIMIT 1`
-    )
-    .get(diningSessionId) as
-    | {
-        id: string;
-        payment_method: string;
-        amount_paise: number;
-        reference_note: string | null;
-        recorded_by_name: string | null;
-        settled_at: string;
-      }
-    | undefined;
+  const settlement = await db.queryOne<{
+    id: string;
+    payment_method: string;
+    amount_paise: number;
+    reference_note: string | null;
+    recorded_by_name: string | null;
+    settled_at: string;
+  }>(
+    `SELECT sr.*, sa.display_name AS recorded_by_name
+     FROM settlement_records sr
+     LEFT JOIN staff_accounts sa ON sa.id = sr.recorded_by_staff_id
+     WHERE sr.dining_session_id = ?
+     ORDER BY sr.settled_at DESC LIMIT 1`,
+    [diningSessionId]
+  );
 
   const billableStatuses = new Set(["accepted", "preparing", "ready_to_serve", "served"]);
   const confirmedLines = orderItems
@@ -697,26 +677,12 @@ export function getCustomerSessionSnapshot(
   };
 }
 
-export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string) {
-  escalateOverdueServiceRequests(db, restaurantId);
+export async function getStaffDashboardSnapshot(db: DbRunner, restaurantId: string) {
+  await escalateOverdueServiceRequests(db, restaurantId);
 
-  const restaurant = getRestaurantPublicConfig(db, restaurantId);
+  const restaurant = await getRestaurantPublicConfig(db, restaurantId);
 
-  const tables = db
-    .prepare(
-      `SELECT t.id, t.table_number, t.display_label, t.seating_capacity,
-              qi.token AS qr_token, qi.rotated_at,
-              ds.id AS active_session_id, ds.status AS session_status, ds.opened_at,
-              ds.final_bill_requested_at, ds.settled_at,
-              b.id AS bill_id, b.bill_number, b.status AS bill_status, b.total_paise
-       FROM tables t
-       LEFT JOIN qr_identifiers qi ON qi.table_id = t.id AND qi.is_active = 1
-       LEFT JOIN dining_sessions ds ON ds.table_id = t.id AND ds.status IN ('open', 'final_bill_requested', 'settled')
-       LEFT JOIN bills b ON b.dining_session_id = ds.id
-       WHERE t.restaurant_id = ? AND t.is_active = 1
-       ORDER BY t.table_number ASC`
-    )
-    .all(restaurantId) as Array<{
+  const tables = await db.queryAll<{
     id: string;
     table_number: number;
     display_label: string;
@@ -732,26 +698,22 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     bill_number: string | null;
     bill_status: string | null;
     total_paise: number | null;
-  }>;
+  }>(
+    `SELECT t.id, t.table_number, t.display_label, t.seating_capacity,
+            qi.token AS qr_token, qi.rotated_at,
+            ds.id AS active_session_id, ds.status AS session_status, ds.opened_at,
+            ds.final_bill_requested_at, ds.settled_at,
+            b.id AS bill_id, b.bill_number, b.status AS bill_status, b.total_paise
+     FROM tables t
+     LEFT JOIN qr_identifiers qi ON qi.table_id = t.id AND qi.is_active = 1
+     LEFT JOIN dining_sessions ds ON ds.table_id = t.id AND ds.status IN ('open', 'final_bill_requested', 'settled')
+     LEFT JOIN bills b ON b.dining_session_id = ds.id
+     WHERE t.restaurant_id = ? AND t.is_active = 1
+     ORDER BY t.table_number ASC`,
+    [restaurantId]
+  );
 
-  const activeOrders = db
-    .prepare(
-      `SELECT o.*, t.table_number, t.display_label AS table_label,
-              dsm.guest_label AS submitted_by_guest
-       FROM orders o
-       JOIN dining_sessions ds ON ds.id = o.dining_session_id
-       JOIN tables t ON t.id = ds.table_id
-       LEFT JOIN dining_session_members dsm ON dsm.id = o.submitted_by_member_id
-       WHERE o.restaurant_id = ? AND ds.status != 'closed'
-       ORDER BY CASE o.status
-         WHEN 'awaiting_approval' THEN 1
-         WHEN 'accepted' THEN 2
-         WHEN 'preparing' THEN 3
-         WHEN 'ready_to_serve' THEN 4
-         ELSE 5
-       END, o.created_at DESC`
-    )
-    .all(restaurantId) as Array<{
+  const activeOrders = await db.queryAll<{
     id: string;
     dining_session_id: string;
     round_number: number;
@@ -762,18 +724,25 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     submitted_by_staff_id: string | null;
     rejection_reason: string | null;
     created_at: string;
-  }>;
+  }>(
+    `SELECT o.*, t.table_number, t.display_label AS table_label,
+            dsm.guest_label AS submitted_by_guest
+     FROM orders o
+     JOIN dining_sessions ds ON ds.id = o.dining_session_id
+     JOIN tables t ON t.id = ds.table_id
+     LEFT JOIN dining_session_members dsm ON dsm.id = o.submitted_by_member_id
+     WHERE o.restaurant_id = ? AND ds.status != 'closed'
+     ORDER BY CASE o.status
+       WHEN 'awaiting_approval' THEN 1
+       WHEN 'accepted' THEN 2
+       WHEN 'preparing' THEN 3
+       WHEN 'ready_to_serve' THEN 4
+       ELSE 5
+     END, o.created_at DESC`,
+    [restaurantId]
+  );
 
-  const orderItems = db
-    .prepare(
-      `SELECT oi.*
-       FROM order_items oi
-       JOIN orders o ON o.id = oi.order_id
-       JOIN dining_sessions ds ON ds.id = o.dining_session_id
-       WHERE o.restaurant_id = ? AND ds.status != 'closed'
-       ORDER BY oi.created_at ASC`
-    )
-    .all(restaurantId) as Array<{
+  const orderItems = await db.queryAll<{
     id: string;
     order_id: string;
     item_name_snapshot: string;
@@ -783,7 +752,15 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     cancelled_quantity: number;
     special_instructions: string;
     status: string;
-  }>;
+  }>(
+    `SELECT oi.*
+     FROM order_items oi
+     JOIN orders o ON o.id = oi.order_id
+     JOIN dining_sessions ds ON ds.id = o.dining_session_id
+     WHERE o.restaurant_id = ? AND ds.status != 'closed'
+     ORDER BY oi.created_at ASC`,
+    [restaurantId]
+  );
 
   const itemsByOrder = new Map<string, typeof orderItems>();
   for (const oi of orderItems) {
@@ -792,23 +769,7 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     itemsByOrder.set(oi.order_id, arr);
   }
 
-  const serviceRequests = db
-    .prepare(
-      `SELECT sr.*, t.table_number, t.display_label AS table_label,
-              sa.display_name AS acknowledged_by_name
-       FROM service_requests sr
-       JOIN dining_sessions ds ON ds.id = sr.dining_session_id
-       JOIN tables t ON t.id = sr.table_id
-       LEFT JOIN staff_accounts sa ON sa.id = sr.acknowledged_by_staff_id
-       WHERE sr.restaurant_id = ? AND ds.status != 'closed'
-       ORDER BY CASE sr.status
-         WHEN 'requested' THEN 1
-         WHEN 'acknowledged' THEN 2
-         WHEN 'in_progress' THEN 3
-         ELSE 4
-       END, sr.created_at DESC`
-    )
-    .all(restaurantId) as Array<{
+  const serviceRequests = await db.queryAll<{
     id: string;
     dining_session_id: string;
     table_id: string;
@@ -822,23 +783,24 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     escalated_at: string | null;
     acknowledged_by_name: string | null;
     created_at: string;
-  }>;
+  }>(
+    `SELECT sr.*, t.table_number, t.display_label AS table_label,
+            sa.display_name AS acknowledged_by_name
+     FROM service_requests sr
+     JOIN dining_sessions ds ON ds.id = sr.dining_session_id
+     JOIN tables t ON t.id = sr.table_id
+     LEFT JOIN staff_accounts sa ON sa.id = sr.acknowledged_by_staff_id
+     WHERE sr.restaurant_id = ? AND ds.status != 'closed'
+     ORDER BY CASE sr.status
+       WHEN 'requested' THEN 1
+       WHEN 'acknowledged' THEN 2
+       WHEN 'in_progress' THEN 3
+       ELSE 4
+     END, sr.created_at DESC`,
+    [restaurantId]
+  );
 
-  const cancellationRequests = db
-    .prepare(
-      `SELECT cr.*, o.round_number, t.table_number, t.display_label AS table_label,
-              oi.item_name_snapshot, oi.variant_name_snapshot, oi.unit_price_paise,
-              sa.display_name AS reviewer_name
-       FROM cancellation_requests cr
-       JOIN orders o ON o.id = cr.order_id
-       JOIN order_items oi ON oi.id = cr.order_item_id
-       JOIN dining_sessions ds ON ds.id = cr.dining_session_id
-       JOIN tables t ON t.id = ds.table_id
-       LEFT JOIN staff_accounts sa ON sa.id = cr.reviewed_by_staff_id
-       WHERE cr.restaurant_id = ? AND ds.status != 'closed'
-       ORDER BY CASE cr.status WHEN 'pending' THEN 1 ELSE 2 END, cr.created_at DESC`
-    )
-    .all(restaurantId) as Array<{
+  const cancellationRequests = await db.queryAll<{
     id: string;
     dining_session_id: string;
     order_id: string;
@@ -857,18 +819,24 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     decision_note: string | null;
     reviewer_name: string | null;
     created_at: string;
-  }>;
+  }>(
+    `SELECT cr.*, o.round_number, t.table_number, t.display_label AS table_label,
+            oi.item_name_snapshot, oi.variant_name_snapshot, oi.unit_price_paise,
+            sa.display_name AS reviewer_name
+     FROM cancellation_requests cr
+     JOIN orders o ON o.id = cr.order_id
+     JOIN order_items oi ON oi.id = cr.order_item_id
+     JOIN dining_sessions ds ON ds.id = cr.dining_session_id
+     JOIN tables t ON t.id = ds.table_id
+     LEFT JOIN staff_accounts sa ON sa.id = cr.reviewed_by_staff_id
+     WHERE cr.restaurant_id = ? AND ds.status != 'closed'
+     ORDER BY CASE cr.status WHEN 'pending' THEN 1 ELSE 2 END, cr.created_at DESC`,
+    [restaurantId]
+  );
 
-  const menu = getMenuForRestaurant(db, restaurantId);
+  const menu = await getMenuForRestaurant(db, restaurantId);
 
-  const assistanceCatalogue = db
-    .prepare(
-      `SELECT id, code, label, category, supports_quantity, max_quantity, is_priority, is_enabled
-       FROM assistance_catalogue
-       WHERE restaurant_id = ?
-       ORDER BY display_order ASC`
-    )
-    .all(restaurantId) as Array<{
+  const assistanceCatalogue = await db.queryAll<{
     id: string;
     code: string;
     label: string;
@@ -877,13 +845,15 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     max_quantity: number;
     is_priority: number;
     is_enabled: number;
-  }>;
+  }>(
+    `SELECT id, code, label, category, supports_quantity, max_quantity, is_priority, is_enabled
+     FROM assistance_catalogue
+     WHERE restaurant_id = ?
+     ORDER BY display_order ASC`,
+    [restaurantId]
+  );
 
-  const recentAuditLogs = db
-    .prepare(
-      `SELECT * FROM audit_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 30`
-    )
-    .all(restaurantId) as Array<{
+  const recentAuditLogs = await db.queryAll<{
     id: string;
     actor_type: string;
     actor_id: string;
@@ -892,7 +862,10 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     entity_id: string;
     metadata_json: string;
     created_at: string;
-  }>;
+  }>(
+    `SELECT * FROM audit_logs WHERE restaurant_id = ? ORDER BY created_at DESC LIMIT 30`,
+    [restaurantId]
+  );
 
   return {
     restaurant,
@@ -958,7 +931,7 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
       orderItemId: cr.order_item_id,
       roundNumber: cr.round_number,
       tableNumber: cr.table_number,
-      tableLabel: sr.tableLabelSafe(cr.table_label),
+      tableLabel: cr.table_label,
       itemName: cr.item_name_snapshot,
       variantName: cr.variant_name_snapshot,
       unitPricePaise: cr.unit_price_paise,
@@ -994,9 +967,3 @@ export function getStaffDashboardSnapshot(db: DatabaseSync, restaurantId: string
     })),
   };
 }
-
-const sr = {
-  tableLabelSafe(val: string) {
-    return val;
-  },
-};

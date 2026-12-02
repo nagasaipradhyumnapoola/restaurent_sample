@@ -1,4 +1,4 @@
-import type { DatabaseSync } from "node:sqlite";
+import type { DbRunner } from "@/lib/db";
 import { generateId } from "@/lib/crypto";
 
 export interface AuditInput {
@@ -11,18 +11,19 @@ export interface AuditInput {
   metadata?: Record<string, unknown>;
 }
 
-export function writeAuditLog(db: DatabaseSync, input: AuditInput): void {
-  db.prepare(
+export async function writeAuditLog(db: DbRunner, input: AuditInput): Promise<void> {
+  await db.execute(
     `INSERT INTO audit_logs (id, restaurant_id, actor_type, actor_id, action, entity_type, entity_id, metadata_json)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(
-    generateId("aud"),
-    input.restaurantId,
-    input.actorType,
-    input.actorId,
-    input.action,
-    input.entityType,
-    input.entityId,
-    JSON.stringify(input.metadata ?? {})
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      generateId("aud"),
+      input.restaurantId,
+      input.actorType,
+      input.actorId,
+      input.action,
+      input.entityType,
+      input.entityId,
+      JSON.stringify(input.metadata ?? {}),
+    ]
   );
 }

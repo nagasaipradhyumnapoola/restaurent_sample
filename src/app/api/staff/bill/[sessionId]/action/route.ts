@@ -20,12 +20,11 @@ export async function POST(
       return jsonError(400, "INVALID_ACTION", "Action must be finalise, settle, or discount.");
     }
 
-    const result = withTransaction((tx) => {
-      const bill = tx
-        .prepare(`SELECT * FROM bills WHERE dining_session_id = ? AND restaurant_id = ?`)
-        .get(sessionId, staff.restaurantId) as
-        | { id: string; status: string; total_paise: number }
-        | undefined;
+    const result = await withTransaction(async (tx) => {
+      const bill = await tx.queryOne<{ id: string; status: string; total_paise: number }>(
+        `SELECT * FROM bills WHERE dining_session_id = ? AND restaurant_id = ?`,
+        [sessionId, staff.restaurantId]
+      );
 
       if (!bill) {
         return { error: jsonError(404, "BILL_NOT_FOUND", "Bill not found.") };
@@ -33,9 +32,9 @@ export async function POST(
 
       if (action === "discount") {
         const discountPaise = Math.max(0, Math.round(Number(body?.discountPaise ?? 0)));
-        tx.prepare(`UPDATE bills SET discount_paise = ? WHERE id = ?`).run(discountPaise, bill.id);
-        const totals = recalculateSessionBill(tx, sessionId);
-        writeAuditLog(tx, {
+        await tx.execute(`UPDATE bills SET discount_paise = ? WHERE id = ?`, [discountPaise, bill.id]);
+        const totals = await recalculateSessionBill(tx, sessionId);
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,
@@ -48,13 +47,12 @@ export async function POST(
       }
 
       if (action === "finalise") {
-        const pendingOrders = tx
-          .prepare(
-            `SELECT COUNT(*) AS c FROM orders WHERE dining_session_id = ? AND status = 'awaiting_approval'`
-          )
-          .get(sessionId) as { c: number };
+        const pendingOrders = await tx.queryOne<{ c: number }>(
+          `SELECT COUNT(*) AS c FROM orders WHERE dining_session_id = ? AND status = 'awaiting_approval'`,
+          [sessionId]
+        );
 
-        if (pendingOrders.c > 0) {
+        if ((pendingOrders?.c ?? 0) > 0) {
           return {
             error: jsonError(
               409,
@@ -64,14 +62,15 @@ export async function POST(
           };
         }
 
-        const totals = recalculateSessionBill(tx, sessionId);
-        tx.prepare(
+        const totals = await recalculateSessionBill(tx, sessionId);
+        await tx.execute(
           `UPDATE bills
            SET status = 'finalised', finalised_by_staff_id = ?, finalised_at = datetime('now'), updated_at = datetime('now')
-           WHERE id = ?`
-        ).run(staff.staffId, bill.id);
+           WHERE id = ?`,
+          [staff.staffId, bill.id]
+        );
 
-        writeAuditLog(tx, {
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,
@@ -84,7 +83,6 @@ export async function POST(
         return { status: "finalised", totals };
       }
 
-      // settle (record externally collected offline payment)
       const paymentMethod = body?.paymentMethod as
         | "cash"
         | "counter_upi"
@@ -104,48 +102,51 @@ export async function POST(
         };
       }
 
-      const totals = recalculateSessionBill(tx, sessionId);
+      const totals = await recalculateSessionBill(tx, sessionId);
       const settlementId = generateId("stl");
       const amountPaise =
         typeof body?.amountPaise === "number" ? Math.max(0, Math.round(body.amountPaise)) : totals.totalPaise;
 
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO settlement_records (
           id, restaurant_id, bill_id, dining_session_id, payment_method, amount_paise, reference_note, recorded_by_staff_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      ).run(
-        settlementId,
-        staff.restaurantId,
-        bill.id,
-        sessionId,
-        paymentMethod,
-        amountPaise,
-        (body?.referenceNote as string | undefined)?.trim() ?? null,
-        staff.staffId
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          settlementId,
+          staff.restaurantId,
+          bill.id,
+          sessionId,
+          paymentMethod,
+          amountPaise,
+          (body?.referenceNote as string | undefined)?.trim() ?? null,
+          staff.staffId,
+        ]
       );
 
-      tx.prepare(
+      await tx.execute(
         `UPDATE bills
          SET status = 'settled', finalised_by_staff_id = COALESCE(finalised_by_staff_id, ?),
              finalised_at = COALESCE(finalised_at, datetime('now')), updated_at = datetime('now')
-         WHERE id = ?`
-      ).run(staff.staffId, bill.id);
+         WHERE id = ?`,
+        [staff.staffId, bill.id]
+      );
 
-      tx.prepare(
+      await tx.execute(
         `UPDATE dining_sessions
          SET status = 'settled', settled_at = datetime('now')
-         WHERE id = ?`
-      ).run(sessionId);
+         WHERE id = ?`,
+        [sessionId]
+      );
 
-      // Complete any pending printed/final bill service requests
-      tx.prepare(
+      await tx.execute(
         `UPDATE service_requests
          SET status = 'completed', completed_by_staff_id = ?, completed_at = datetime('now')
          WHERE dining_session_id = ? AND request_code IN ('request_printed_bill', 'request_final_bill')
-           AND status IN ('requested', 'acknowledged', 'in_progress')`
-      ).run(staff.staffId, sessionId);
+           AND status IN ('requested', 'acknowledged', 'in_progress')`,
+        [staff.staffId, sessionId]
+      );
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: staff.restaurantId,
         actorType: "staff",
         actorId: staff.staffId,

@@ -6,8 +6,8 @@ import { getStaffDashboardSnapshot } from "@/lib/services/table-state";
 export async function GET() {
   try {
     const staff = await requireStaffPermission();
-    const db = getDb();
-    const snapshot = getStaffDashboardSnapshot(db, staff.restaurantId);
+    const db = await getDb();
+    const snapshot = await getStaffDashboardSnapshot(db, staff.restaurantId);
     return jsonOk({
       staff: {
         id: staff.staffId,

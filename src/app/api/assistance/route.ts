@@ -28,27 +28,24 @@ export async function POST(request: Request) {
 
     const { catalogueItemId, requestCode, quantity, customNote } = parsed.data;
 
-    const result = withTransaction((tx) => {
+    const result = await withTransaction(async (tx) => {
       let label = "Custom request";
       let resolvedCatalogueId: string | null = null;
       let resolvedQty = quantity;
 
       if (requestCode !== "custom") {
-        const cat = tx
-          .prepare(
-            `SELECT * FROM assistance_catalogue
-             WHERE restaurant_id = ? AND is_enabled = 1 AND (id = ? OR code = ?)
-             LIMIT 1`
-          )
-          .get(ctx.restaurantId, catalogueItemId ?? "", requestCode) as
-          | {
-              id: string;
-              code: string;
-              label: string;
-              supports_quantity: number;
-              max_quantity: number;
-            }
-          | undefined;
+        const cat = await tx.queryOne<{
+          id: string;
+          code: string;
+          label: string;
+          supports_quantity: number;
+          max_quantity: number;
+        }>(
+          `SELECT * FROM assistance_catalogue
+           WHERE restaurant_id = ? AND is_enabled = 1 AND (id = ? OR code = ?)
+           LIMIT 1`,
+          [ctx.restaurantId, catalogueItemId ?? "", requestCode]
+        );
 
         if (!cat) {
           return {
@@ -66,28 +63,23 @@ export async function POST(request: Request) {
           };
         }
 
-        // Prevent duplicate identical pending requests unless custom note differs or it's something_else
         if (cat.code !== "something_else") {
-          const duplicate = tx
-            .prepare(
-              `SELECT id, status, quantity FROM service_requests
-               WHERE dining_session_id = ? AND request_code = ?
-                 AND status IN ('requested', 'acknowledged', 'in_progress')
-                 AND custom_note = ?
-               LIMIT 1`
-            )
-            .get(ctx.diningSessionId, cat.code, customNote) as
-            | { id: string; status: string; quantity: number }
-            | undefined;
+          const duplicate = await tx.queryOne<{ id: string; status: string; quantity: number }>(
+            `SELECT id, status, quantity FROM service_requests
+             WHERE dining_session_id = ? AND request_code = ?
+               AND status IN ('requested', 'acknowledged', 'in_progress')
+               AND custom_note = ?
+             LIMIT 1`,
+            [ctx.diningSessionId, cat.code, customNote]
+          );
 
           if (duplicate) {
             if (cat.supports_quantity === 1 && duplicate.quantity !== resolvedQty) {
-              // Allow adding additional quantity if requested explicitly
               const updatedQty = Math.min(cat.max_quantity, duplicate.quantity + resolvedQty);
-              tx.prepare(`UPDATE service_requests SET quantity = ? WHERE id = ?`).run(
+              await tx.execute(`UPDATE service_requests SET quantity = ? WHERE id = ?`, [
                 updatedQty,
-                duplicate.id
-              );
+                duplicate.id,
+              ]);
               return { requestId: duplicate.id, mergedQuantity: updatedQty, status: duplicate.status };
             }
             return {
@@ -106,25 +98,26 @@ export async function POST(request: Request) {
       }
 
       const requestId = generateId("req");
-      tx.prepare(
+      await tx.execute(
         `INSERT INTO service_requests (
           id, restaurant_id, dining_session_id, table_id, catalogue_item_id,
           request_code, request_label, quantity, custom_note, status, requested_by_member_id
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?)`
-      ).run(
-        requestId,
-        ctx.restaurantId,
-        ctx.diningSessionId,
-        ctx.tableId,
-        resolvedCatalogueId,
-        requestCode,
-        label,
-        resolvedQty,
-        customNote,
-        ctx.memberId
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'requested', ?)`,
+        [
+          requestId,
+          ctx.restaurantId,
+          ctx.diningSessionId,
+          ctx.tableId,
+          resolvedCatalogueId,
+          requestCode,
+          label,
+          resolvedQty,
+          customNote,
+          ctx.memberId,
+        ]
       );
 
-      writeAuditLog(tx, {
+      await writeAuditLog(tx, {
         restaurantId: ctx.restaurantId,
         actorType: "customer",
         actorId: ctx.memberId,

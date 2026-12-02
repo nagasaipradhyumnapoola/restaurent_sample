@@ -21,30 +21,27 @@ export default async function TableEntryPage({
   params: Promise<{ restaurantSlug: string; tableToken: string }>;
 }) {
   const { restaurantSlug, tableToken } = await params;
-  const db = getDb();
+  const db = await getDb();
 
-  const qrRow = db
-    .prepare(
-      `SELECT r.id AS restaurant_id, r.slug AS restaurant_slug, r.name AS restaurant_name,
-              t.id AS table_id, t.table_number, t.display_label AS table_label, t.is_active AS table_active,
-              qi.is_active AS qr_active
-       FROM qr_identifiers qi
-       JOIN tables t ON t.id = qi.table_id
-       JOIN restaurants r ON r.id = qi.restaurant_id
-       WHERE qi.token = ? AND r.slug = ?`
-    )
-    .get(tableToken, restaurantSlug) as
-    | {
-        restaurant_id: string;
-        restaurant_slug: string;
-        restaurant_name: string;
-        table_id: string;
-        table_number: number;
-        table_label: string;
-        table_active: number;
-        qr_active: number;
-      }
-    | undefined;
+  const qrRow = await db.queryOne<{
+    restaurant_id: string;
+    restaurant_slug: string;
+    restaurant_name: string;
+    table_id: string;
+    table_number: number;
+    table_label: string;
+    table_active: number;
+    qr_active: number;
+  }>(
+    `SELECT r.id AS restaurant_id, r.slug AS restaurant_slug, r.name AS restaurant_name,
+            t.id AS table_id, t.table_number, t.display_label AS table_label, t.is_active AS table_active,
+            qi.is_active AS qr_active
+     FROM qr_identifiers qi
+     JOIN tables t ON t.id = qi.table_id
+     JOIN restaurants r ON r.id = qi.restaurant_id
+     WHERE qi.token = ? AND r.slug = ?`,
+    [tableToken, restaurantSlug]
+  );
 
   if (!qrRow || qrRow.qr_active !== 1 || qrRow.table_active !== 1) {
     return (
@@ -69,16 +66,15 @@ export default async function TableEntryPage({
     );
   }
 
-  const restaurant = getRestaurantPublicConfig(db, qrRow.restaurant_id)!;
+  const restaurant = (await getRestaurantPublicConfig(db, qrRow.restaurant_id))!;
 
-  const activeSession = db
-    .prepare(
-      `SELECT id, status
-       FROM dining_sessions
-       WHERE table_id = ? AND status IN ('open', 'final_bill_requested', 'settled')
-       LIMIT 1`
-    )
-    .get(qrRow.table_id) as { id: string; status: string } | undefined;
+  const activeSession = await db.queryOne<{ id: string; status: string }>(
+    `SELECT id, status
+     FROM dining_sessions
+     WHERE table_id = ? AND status IN ('open', 'final_bill_requested', 'settled')
+     LIMIT 1`,
+    [qrRow.table_id]
+  );
 
   if (!activeSession) {
     return (
@@ -133,9 +129,9 @@ export default async function TableEntryPage({
     existingCtx.diningSessionId === activeSession.id &&
     existingCtx.sessionStatus !== "closed"
   ) {
-    const snapshot = getCustomerSessionSnapshot(db, activeSession.id, existingCtx.memberId);
+    const snapshot = await getCustomerSessionSnapshot(db, activeSession.id, existingCtx.memberId);
     if (snapshot) {
-      const menu = getMenuForRestaurant(db, restaurant.id);
+      const menu = await getMenuForRestaurant(db, restaurant.id);
       const initialData = {
         ...snapshot,
         menu,

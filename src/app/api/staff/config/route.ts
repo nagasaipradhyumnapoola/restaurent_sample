@@ -15,13 +15,12 @@ export async function POST(request: Request) {
       const itemId = body?.itemId as string;
       const isAvailable = Boolean(body?.isAvailable);
 
-      withTransaction((tx) => {
-        tx.prepare(`UPDATE menu_items SET is_available = ? WHERE id = ? AND restaurant_id = ?`).run(
-          isAvailable ? 1 : 0,
-          itemId,
-          staff.restaurantId
+      await withTransaction(async (tx) => {
+        await tx.execute(
+          `UPDATE menu_items SET is_available = ? WHERE id = ? AND restaurant_id = ?`,
+          [isAvailable ? 1 : 0, itemId, staff.restaurantId]
         );
-        writeAuditLog(tx, {
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,
@@ -41,11 +40,12 @@ export async function POST(request: Request) {
       const catalogueId = body?.catalogueId as string;
       const isEnabled = Boolean(body?.isEnabled);
 
-      withTransaction((tx) => {
-        tx.prepare(
-          `UPDATE assistance_catalogue SET is_enabled = ? WHERE id = ? AND restaurant_id = ?`
-        ).run(isEnabled ? 1 : 0, catalogueId, staff.restaurantId);
-        writeAuditLog(tx, {
+      await withTransaction(async (tx) => {
+        await tx.execute(
+          `UPDATE assistance_catalogue SET is_enabled = ? WHERE id = ? AND restaurant_id = ?`,
+          [isEnabled ? 1 : 0, catalogueId, staff.restaurantId]
+        );
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,
@@ -71,8 +71,8 @@ export async function POST(request: Request) {
         Math.min(60, Math.round(Number(body?.requestEscalationMinutes ?? 5)))
       );
 
-      withTransaction((tx) => {
-        tx.prepare(
+      await withTransaction(async (tx) => {
+        await tx.execute(
           `UPDATE restaurant_settings
            SET tax_rate_bps = ?,
                tax_inclusive = ?,
@@ -81,17 +81,20 @@ export async function POST(request: Request) {
                show_billing_contact = ?,
                request_escalation_minutes = ?,
                updated_at = datetime('now')
-           WHERE restaurant_id = ?`
-        ).run(
-          taxRateBps,
-          taxInclusive ? 1 : 0,
-          taxRateBps === 0 ? "Tax Exempt" : `GST (${(taxRateBps / 100).toFixed(taxRateBps % 100 === 0 ? 0 : 1)}%)`,
-          showManagerContact ? 1 : 0,
-          showBillingContact ? 1 : 0,
-          requestEscalationMinutes,
-          staff.restaurantId
+           WHERE restaurant_id = ?`,
+          [
+            taxRateBps,
+            taxInclusive ? 1 : 0,
+            taxRateBps === 0
+              ? "Tax Exempt"
+              : `GST (${(taxRateBps / 100).toFixed(taxRateBps % 100 === 0 ? 0 : 1)}%)`,
+            showManagerContact ? 1 : 0,
+            showBillingContact ? 1 : 0,
+            requestEscalationMinutes,
+            staff.restaurantId,
+          ]
         );
-        writeAuditLog(tx, {
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,
@@ -108,18 +111,20 @@ export async function POST(request: Request) {
     if (kind === "rotate_qr") {
       const staff = await requireStaffPermission("qr:manage");
       const tableId = body?.tableId as string;
-      const tableRow = withTransaction((tx) => {
-        const tbl = tx
-          .prepare(`SELECT table_number FROM tables WHERE id = ? AND restaurant_id = ?`)
-          .get(tableId, staff.restaurantId) as { table_number: number } | undefined;
+      const tableRow = await withTransaction(async (tx) => {
+        const tbl = await tx.queryOne<{ table_number: number }>(
+          `SELECT table_number FROM tables WHERE id = ? AND restaurant_id = ?`,
+          [tableId, staff.restaurantId]
+        );
         if (!tbl) return null;
 
         const newToken = `cf-t${String(tbl.table_number).padStart(2, "0")}-${generateToken(6).toLowerCase()}`;
-        tx.prepare(
-          `UPDATE qr_identifiers SET token = ?, rotated_at = datetime('now') WHERE table_id = ? AND restaurant_id = ?`
-        ).run(newToken, tableId, staff.restaurantId);
+        await tx.execute(
+          `UPDATE qr_identifiers SET token = ?, rotated_at = datetime('now') WHERE table_id = ? AND restaurant_id = ?`,
+          [newToken, tableId, staff.restaurantId]
+        );
 
-        writeAuditLog(tx, {
+        await writeAuditLog(tx, {
           restaurantId: staff.restaurantId,
           actorType: "staff",
           actorId: staff.staffId,

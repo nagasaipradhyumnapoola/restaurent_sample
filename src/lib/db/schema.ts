@@ -1,6 +1,4 @@
 export const SQLITE_SCHEMA_SQL = `
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS restaurants (
   id TEXT PRIMARY KEY,
   slug TEXT NOT NULL UNIQUE,

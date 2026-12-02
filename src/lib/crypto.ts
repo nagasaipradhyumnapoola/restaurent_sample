@@ -5,11 +5,19 @@ const globalForSecret = globalThis as unknown as {
 };
 
 function getSecret(): string {
-  if (process.env.SESSION_SECRET) {
-    return process.env.SESSION_SECRET;
+  if (process.env.SESSION_SECRET?.trim()) {
+    return process.env.SESSION_SECRET.trim();
   }
   if (!globalForSecret.__taEphemeralSecret) {
-    globalForSecret.__taEphemeralSecret = crypto.randomBytes(32).toString("hex");
+    // Derive a stable per-deployment fallback if SESSION_SECRET is unset on multi-lambda hosts
+    // (such as Vercel preview deployments) so cookies verify across separate functions.
+    const deploymentAnchor =
+      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
+      process.env.VERCEL_URL ||
+      process.env.TURSO_DATABASE_URL;
+    globalForSecret.__taEphemeralSecret = deploymentAnchor
+      ? crypto.createHash("sha256").update(`ta:${deploymentAnchor}`).digest("hex")
+      : crypto.randomBytes(32).toString("hex");
   }
   return globalForSecret.__taEphemeralSecret;
 }

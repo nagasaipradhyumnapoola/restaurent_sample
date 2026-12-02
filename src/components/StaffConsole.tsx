@@ -229,7 +229,15 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
     es.addEventListener("update", () => {
       void loadDashboard();
     });
-    return () => es.close();
+    const poll = setInterval(() => {
+      if (navigator.onLine && document.visibilityState === "visible") {
+        void loadDashboard();
+      }
+    }, 3_500);
+    return () => {
+      clearInterval(poll);
+      es.close();
+    };
   }, [dashboard?.staff.id, loadDashboard, loadQrCards]);
 
   async function handleLogin(e: React.FormEvent) {
