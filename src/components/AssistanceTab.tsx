@@ -32,6 +32,7 @@ import {
   Wind,
   XCircle,
 } from "lucide-react";
+import { FloralRangoliDivider, HeritageSticker } from "@/components/HeritageArt";
 import type {
   AssistanceCatalogueItemDTO,
   AssistanceStatus,
@@ -93,7 +94,7 @@ function RequestStatusLabel({
 }) {
   if (status === "requested") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4D4D8]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#9B2C25]">
         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{isEscalated ? "Sent · Escalated to staff" : "Sent · Waiting for staff"}</span>
       </span>
@@ -101,7 +102,7 @@ function RequestStatusLabel({
   }
   if (status === "acknowledged") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FAFAFA]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3F2D]">
         <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Acknowledged{acknowledgedByName ? ` by ${acknowledgedByName}` : ""}</span>
       </span>
@@ -109,7 +110,7 @@ function RequestStatusLabel({
   }
   if (status === "in_progress") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FAFAFA]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#5C151B]">
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         <span>On the way</span>
       </span>
@@ -117,14 +118,14 @@ function RequestStatusLabel({
   }
   if (status === "completed") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4D4D8]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1E3F2D]">
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Completed</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#7A6255]">
       <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
       <span>Withdrawn</span>
     </span>
@@ -139,7 +140,16 @@ const CATEGORY_LABELS: Record<string, string> = {
   billing: "Bill Assistance",
 };
 
-const QUICK_NOTES = [
+const TILE_PALETTES = [
+  "bg-[#1B4D66] text-[#FBF6EA]",
+  "bg-[#5C151B] text-[#DFA944]",
+  "bg-[#1E3F2D] text-[#FBF6EA]",
+  "bg-[#C2872B] text-[#211613]",
+  "bg-[#9B2C25] text-[#FBF6EA]",
+  "bg-[#3F0D12] text-[#DFA944]",
+];
+
+const INDIAN_QUICK_NOTES = [
   "Hot drinking water",
   "Extra sambar & chutney",
   "Saunf & mishri",
@@ -237,72 +247,82 @@ export function AssistanceTab({
 
   return (
     <div className="space-y-6 pb-6">
-      <div className="border-b border-white/[0.08] pb-3.5">
-        <h2 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">How can we help?</h2>
-        <p className="mt-0.5 text-xs text-[#A1A1AA]">
-          Tap once to alert floor staff quietly without raising your hand.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[#C2872B]/30 pb-3.5">
+        <div>
+          <h2 className="font-editorial text-2xl font-bold tracking-tight text-[#211613]">
+            How can we help?
+          </h2>
+          <p className="mt-0.5 text-xs text-[#5C473D]">
+            Tap once to alert floor staff quietly without raising your hand.
+          </p>
+        </div>
+        <HeritageSticker label="Atithi Devo Bhava" tone="peacock" rotate="1deg" />
       </div>
 
       {feedback && (
         <div
           role={feedback.type === "err" ? "alert" : "status"}
-          className="flex items-start gap-2 rounded-xl border border-white/15 bg-[#18181B] px-3.5 py-2.5 text-xs font-medium text-[#FAFAFA]"
+          className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+            feedback.type === "err"
+              ? "border-[#9B2C25]/35 bg-[#9B2C25]/10 text-[#5C151B]"
+              : "border-[#1E3F2D]/30 bg-[#1E3F2D]/10 text-[#1E3F2D]"
+          }`}
         >
           {feedback.type === "err" ? (
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#9B2C25]" aria-hidden="true" />
           ) : (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FAFAFA]" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#1E3F2D]" aria-hidden="true" />
           )}
           <span>{feedback.text}</span>
         </div>
       )}
 
-      {/* Symmetrical Priority Quick Actions */}
+      {/* Priority Quick Actions */}
       <section aria-labelledby="priority-assist-heading">
         <h3
           id="priority-assist-heading"
-          className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]"
+          className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C151B]"
         >
           Most Requested
         </h3>
         <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {priorityItems.map((item) => {
+          {priorityItems.map((item, idx) => {
             const qty = getQty(item.code);
             const busy = busyCode === item.code;
+            const iconBadge = TILE_PALETTES[idx % TILE_PALETTES.length];
             return (
               <div
                 key={item.id}
-                className="polar-card flex flex-col justify-between gap-3 rounded-2xl p-3.5 sm:p-4"
+                className="heritage-card animate-heritage-in flex flex-col justify-between gap-3 rounded-2xl p-3.5 sm:p-4"
               >
                 <div className="flex items-start gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#18181B] text-[#FAFAFA]">
+                  <span
+                    className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-xs ${iconBadge}`}
+                  >
                     <AssistIcon name={item.iconName} className="h-4 w-4" />
                   </span>
-                  <span className="pt-0.5 text-sm font-semibold leading-snug text-[#FAFAFA]">
+                  <span className="pt-0.5 text-sm font-semibold leading-snug text-[#211613]">
                     {item.label}
                   </span>
                 </div>
 
                 {item.supportsQuantity ? (
                   <div className="flex flex-col gap-2">
-                    <div className="flex w-full items-center justify-between rounded-full border border-white/10 bg-[#18181B] px-1">
+                    <div className="flex w-full items-center justify-between rounded-full border border-[#5C151B]/20 bg-[#EADBC0]/75 px-1">
                       <button
                         type="button"
                         aria-label={`Decrease ${item.label} quantity`}
                         onClick={() => stepQty(item.code, -1, item.maxQuantity)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-[#FAFAFA] hover:bg-white/[0.06]"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-[#5C151B] hover:bg-[#EADBC0]"
                       >
                         <Minus className="h-3 w-3" />
                       </button>
-                      <span className="tabular-nums text-xs font-semibold text-[#FAFAFA]">
-                        {qty}
-                      </span>
+                      <span className="tabular-nums text-xs font-bold text-[#211613]">{qty}</span>
                       <button
                         type="button"
                         aria-label={`Increase ${item.label} quantity`}
                         onClick={() => stepQty(item.code, 1, item.maxQuantity)}
-                        className="flex h-8 w-8 items-center justify-center rounded-full text-[#FAFAFA] hover:bg-white/[0.06]"
+                        className="flex h-8 w-8 items-center justify-center rounded-full text-[#5C151B] hover:bg-[#EADBC0]"
                       >
                         <Plus className="h-3 w-3" />
                       </button>
@@ -311,7 +331,7 @@ export function AssistanceTab({
                       type="button"
                       disabled={busy}
                       onClick={() => void sendQuick(item)}
-                      className="flex min-h-9 w-full items-center justify-center rounded-full bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
+                      className="flex min-h-9 w-full items-center justify-center rounded-full bg-[#5C151B] px-3 py-1.5 text-xs font-semibold text-[#FBF6EA] transition hover:bg-[#3F0D12] disabled:opacity-50"
                     >
                       {busy ? "..." : "Request"}
                     </button>
@@ -321,7 +341,7 @@ export function AssistanceTab({
                     type="button"
                     disabled={busy}
                     onClick={() => void sendQuick(item)}
-                    className="flex min-h-9 w-full items-center justify-center rounded-full border border-white/15 bg-[#18181B] px-3 py-1.5 text-xs font-semibold text-[#FAFAFA] transition hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:opacity-50"
+                    className="flex min-h-9 w-full items-center justify-center rounded-full border border-[#5C151B]/25 bg-[#EADBC0]/65 px-3 py-1.5 text-xs font-semibold text-[#5C151B] transition hover:bg-[#5C151B] hover:text-[#FBF6EA] disabled:opacity-50"
                   >
                     {busy ? "..." : "Request"}
                   </button>
@@ -337,20 +357,20 @@ export function AssistanceTab({
         <section aria-labelledby="active-requests-heading" className="space-y-2.5">
           <h3
             id="active-requests-heading"
-            className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]"
+            className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C151B]"
           >
             Active Requests ({activeRequests.length})
           </h3>
-          <ul className="polar-card divide-y divide-white/[0.06] rounded-2xl px-4">
+          <ul className="heritage-frame divide-y divide-[#5C151B]/12 rounded-2xl px-4">
             {activeRequests.map((req) => (
               <li key={req.id} className="flex items-center justify-between gap-3 py-3.5">
                 <div>
-                  <p className="text-sm font-semibold text-[#FAFAFA]">
+                  <p className="text-sm font-semibold text-[#211613]">
                     {req.requestLabel}
                     {req.quantity > 1 ? ` × ${req.quantity}` : ""}
                   </p>
                   {req.customNote && (
-                    <p className="mt-0.5 text-xs text-[#A1A1AA]">{req.customNote}</p>
+                    <p className="mt-0.5 text-xs text-[#5C473D]">{req.customNote}</p>
                   )}
                   <div className="mt-1.5">
                     <RequestStatusLabel
@@ -364,7 +384,7 @@ export function AssistanceTab({
                   <button
                     type="button"
                     onClick={() => void onWithdrawRequest(req.id)}
-                    className="min-h-9 shrink-0 rounded-full border border-white/12 bg-[#18181B] px-3 text-xs font-medium text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
+                    className="min-h-9 shrink-0 rounded-full border border-[#5C151B]/25 bg-[#F4EAD5] px-3 text-xs font-semibold text-[#5C151B] transition hover:bg-[#EADBC0]"
                   >
                     Withdraw
                   </button>
@@ -375,51 +395,53 @@ export function AssistanceTab({
         </section>
       )}
 
+      <FloralRangoliDivider />
+
       {/* Full Categorized Catalogue */}
       <section className="space-y-5">
-        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]">
+        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5C151B]">
           All Table Services
         </h3>
         {categorized.map((group) => (
-          <div key={group.key} className="polar-card overflow-hidden rounded-2xl">
-            <div className="border-b border-white/[0.07] bg-[#141417] px-4 py-3">
-              <h4 className="text-sm font-semibold text-[#FAFAFA]">{group.title}</h4>
+          <div key={group.key} className="heritage-card overflow-hidden rounded-2xl">
+            <div className="border-b border-[#C2872B]/25 bg-[#EADBC0]/55 px-4 py-3">
+              <h4 className="font-editorial text-base font-bold text-[#211613]">{group.title}</h4>
             </div>
-            <ul className="divide-y divide-white/[0.06]">
+            <ul className="divide-y divide-[#5C151B]/10">
               {group.items.map((item) => {
                 const qty = getQty(item.code);
                 const busy = busyCode === item.code;
                 return (
                   <li
                     key={item.id}
-                    className="flex items-center justify-between gap-2 px-4 py-3 transition hover:bg-white/[0.02]"
+                    className="flex items-center justify-between gap-2 px-4 py-3 transition hover:bg-[#FFFDF8]"
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
                       <AssistIcon
                         name={item.iconName}
-                        className="h-4 w-4 shrink-0 text-[#A1A1AA]"
+                        className="h-4 w-4 shrink-0 text-[#5C151B]"
                       />
-                      <span className="text-sm font-medium text-[#FAFAFA]">{item.label}</span>
+                      <span className="text-sm font-medium text-[#211613]">{item.label}</span>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {item.supportsQuantity && (
-                        <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181B]">
+                        <div className="inline-flex items-center rounded-full border border-[#5C151B]/20 bg-[#EADBC0]/75">
                           <button
                             type="button"
                             aria-label={`Decrease ${item.label}`}
                             onClick={() => stepQty(item.code, -1, item.maxQuantity)}
-                            className="flex h-8 w-7 items-center justify-center rounded-l-full text-[#FAFAFA] hover:bg-white/[0.06]"
+                            className="flex h-8 w-7 items-center justify-center rounded-l-full text-[#5C151B] hover:bg-[#EADBC0]"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
-                          <span className="tabular-nums min-w-4 text-center text-xs font-semibold text-[#FAFAFA]">
+                          <span className="tabular-nums min-w-4 text-center text-xs font-bold text-[#211613]">
                             {qty}
                           </span>
                           <button
                             type="button"
                             aria-label={`Increase ${item.label}`}
                             onClick={() => stepQty(item.code, 1, item.maxQuantity)}
-                            className="flex h-8 w-7 items-center justify-center rounded-r-full text-[#FAFAFA] hover:bg-white/[0.06]"
+                            className="flex h-8 w-7 items-center justify-center rounded-r-full text-[#5C151B] hover:bg-[#EADBC0]"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
@@ -429,7 +451,7 @@ export function AssistanceTab({
                         type="button"
                         disabled={busy}
                         onClick={() => void sendQuick(item)}
-                        className="min-h-9 rounded-full border border-white/15 bg-[#18181B] px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:opacity-50"
+                        className="min-h-9 rounded-full border border-[#5C151B]/25 bg-[#F4EAD5] px-3.5 py-1.5 text-xs font-semibold text-[#5C151B] transition hover:bg-[#5C151B] hover:text-[#FBF6EA] disabled:opacity-50"
                       >
                         {busy ? "..." : "Request"}
                       </button>
@@ -443,17 +465,17 @@ export function AssistanceTab({
       </section>
 
       {/* Custom Written Request */}
-      <section className="polar-card rounded-2xl p-4 sm:p-5">
-        <h3 className="text-base font-semibold text-[#FAFAFA]">Something else?</h3>
-        <p className="mt-0.5 text-xs text-[#A1A1AA]">Send a brief note to our floor team.</p>
+      <section className="heritage-card rounded-2xl p-4 sm:p-5">
+        <h3 className="font-editorial text-lg font-bold text-[#211613]">Something else?</h3>
+        <p className="mt-0.5 text-xs text-[#5C473D]">Send a brief note to our floor team.</p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {QUICK_NOTES.map((preset) => (
+          {INDIAN_QUICK_NOTES.map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => setCustomNote(preset)}
-              className="min-h-8 rounded-full border border-white/10 bg-[#18181B] px-3 text-[11px] font-medium text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
+              className="min-h-8 rounded-full border border-[#C2872B]/40 bg-[#EADBC0]/55 px-3 text-[11px] font-semibold text-[#5C151B] transition hover:border-[#5C151B] hover:bg-[#EADBC0]"
             >
               {preset}
             </button>
@@ -468,36 +490,36 @@ export function AssistanceTab({
             onChange={(e) => setCustomNote(e.target.value)}
             placeholder="e.g. Baby spoon, extra tissue box..."
             aria-label="Custom assistance request"
-            className="min-h-11 flex-1 rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-white/35 focus:outline-none"
+            className="min-h-11 flex-1 rounded-xl border border-[#5C151B]/25 bg-[#F4EAD5]/60 px-3.5 py-2 text-sm text-[#211613] placeholder:text-[#7A6255]/65 focus:border-[#5C151B] focus:bg-[#FFFDF8] focus:outline-none"
           />
           <button
             type="submit"
             disabled={busyCode === "something_else"}
-            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#FAFAFA] px-5 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#5C151B] px-5 text-xs font-semibold text-[#FBF6EA] transition hover:bg-[#3F0D12] disabled:opacity-50"
           >
-            <Send className="h-3.5 w-3.5" aria-hidden="true" />
+            <Send className="h-3.5 w-3.5 text-[#DFA944]" aria-hidden="true" />
             <span>Send</span>
           </button>
         </form>
       </section>
 
       {(managerContactPhone || billingContactPhone) && (
-        <section className="polar-card rounded-2xl p-4 text-xs text-[#A1A1AA]">
-          <p className="font-semibold text-[#FAFAFA]">Restaurant Business Contacts</p>
+        <section className="heritage-card rounded-2xl p-4 text-xs text-[#5C473D]">
+          <p className="font-semibold text-[#211613]">Restaurant Business Contacts</p>
           {managerContactPhone && <p className="mt-1">Manager desk: {managerContactPhone}</p>}
           {billingContactPhone && <p className="mt-0.5">Billing counter: {billingContactPhone}</p>}
         </section>
       )}
 
       {pastRequests.length > 0 && (
-        <section className="polar-card rounded-2xl p-4">
-          <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]">
+        <section className="heritage-card rounded-2xl p-4">
+          <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#7A6255]">
             Earlier Requests
           </h3>
-          <ul className="mt-2 divide-y divide-white/[0.06]">
+          <ul className="mt-2 divide-y divide-[#5C151B]/10">
             {pastRequests.map((req) => (
               <li key={req.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
-                <span className="font-medium text-[#FAFAFA]">
+                <span className="font-medium text-[#211613]">
                   {req.requestLabel}
                   {req.quantity > 1 ? ` × ${req.quantity}` : ""}
                 </span>

@@ -4,25 +4,34 @@
   --font-sans: "Manrope";
   --font-editorial: "Fraunces";
 
-  --bg-canvas: #09090b;
-  --bg-surface: #111113;
-  --bg-elevated: #18181b;
-  --bg-interactive: #27272a;
+  /* Colorful Indian Heritage Palette (Parchment, Royal Maroon, Botanical Green, Temple Gold, Peacock) */
+  --bg-parchment: #f4ead5;
+  --bg-vellum: #fbf6ea;
+  --bg-sandal: #eadbc0;
+  --bg-sandal-deep: #dfcca8;
 
-  --ink-primary: #fafafa;
-  --ink-secondary: #a1a1aa;
-  --ink-muted: #71717a;
+  --ink-espresso: #211613;
+  --ink-umber: #5c473d;
+  --ink-muted: #7a6255;
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --heritage-maroon: #5c151b;
+  --heritage-maroon-deep: #3f0d12;
+  --heritage-crimson: #9b2c25;
+  --heritage-forest: #1e3f2d;
+  --heritage-gold: #c2872b;
+  --heritage-gold-bright: #dfa944;
+  --heritage-peacock: #1b4d66;
+
+  --border-heritage: rgba(92, 21, 27, 0.16);
+  --border-gold: rgba(194, 135, 43, 0.38);
 }
 
 @layer base {
   html {
     font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background-color: var(--bg-canvas);
-    color: var(--ink-primary);
-    color-scheme: dark;
+    background-color: var(--bg-parchment);
+    color: var(--ink-espresso);
+    color-scheme: light;
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -30,8 +39,8 @@
   h2,
   h3,
   .font-display {
-    font-family: var(--font-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    letter-spacing: -0.025em;
+    font-family: var(--font-editorial), Georgia, serif;
+    letter-spacing: -0.02em;
   }
 
   .font-editorial {
@@ -52,7 +61,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid #ffffff;
+    outline: 2px solid var(--heritage-maroon);
     outline-offset: 2px;
   }
 }
@@ -61,25 +70,147 @@
   font-variant-numeric: tabular-nums;
 }
 
-.polar-card {
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+/* Warm archival parchment canvas with subtle radial depth */
+.heritage-canvas {
+  background-color: var(--bg-parchment);
+  background-image:
+    radial-gradient(circle at 12% 8%, rgba(194, 135, 43, 0.11) 0%, transparent 42%),
+    radial-gradient(circle at 88% 14%, rgba(92, 21, 27, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(30, 63, 45, 0.07) 0%, transparent 48%),
+    radial-gradient(rgba(92, 21, 27, 0.045) 0.75px, transparent 0.75px);
+  background-size: auto, auto, auto, 22px 22px;
+}
+
+/* Illuminated manuscript / heirloom vellum card */
+.heritage-card {
+  background-color: var(--bg-vellum);
+  border: 1px solid rgba(92, 21, 27, 0.15);
   box-shadow:
-    inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
-    0 10px 30px -12px rgba(0, 0, 0, 0.75);
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.7),
+    0 10px 28px -12px rgba(63, 13, 18, 0.16),
+    0 2px 6px -2px rgba(63, 13, 18, 0.08);
 }
 
-.polar-inset {
-  background-color: var(--bg-canvas);
-  border: 1px solid var(--border-subtle);
+/* Double-framed ceremonial card */
+.heritage-frame {
+  background-color: var(--bg-vellum);
+  border: 1.5px solid rgba(194, 135, 43, 0.45);
+  box-shadow:
+    inset 0 0 0 4px var(--bg-vellum),
+    inset 0 0 0 5px rgba(92, 21, 27, 0.14),
+    0 16px 36px -14px rgba(63, 13, 18, 0.22);
 }
 
-.polar-glow {
-  background: radial-gradient(
-    60% 50% at 50% 0%,
-    rgba(255, 255, 255, 0.05) 0%,
-    transparent 100%
-  );
+/* Deep royal maroon tapestry panel */
+.heritage-tapestry {
+  background: linear-gradient(145deg, #5c151b 0%, #410d12 58%, #2e090d 100%);
+  border: 1px solid rgba(223, 169, 68, 0.35);
+  box-shadow:
+    inset 0 1px 0 rgba(223, 169, 68, 0.22),
+    0 16px 36px -14px rgba(46, 9, 13, 0.45);
+}
+
+/* Postage-stamp perforated heritage sticker */
+.heritage-stamp {
+  position: relative;
+  border: 1.5px dashed rgba(92, 21, 27, 0.28);
+  box-shadow: 0 4px 12px -4px rgba(63, 13, 18, 0.16);
+  transition:
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.heritage-stamp:hover {
+  transform: translateY(-2px) rotate(-1deg);
+  box-shadow: 0 8px 18px -6px rgba(63, 13, 18, 0.24);
+}
+
+/* Motion Graphics */
+@keyframes rangoli-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes rangoli-spin-reverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes sticker-float {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(var(--sticker-rot, -2deg));
+  }
+  50% {
+    transform: translateY(-4px) rotate(calc(var(--sticker-rot, -2deg) + 1.5deg));
+  }
+}
+
+@keyframes heritage-enter {
+  from {
+    opacity: 0.92;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes steam-rise {
+  0% {
+    opacity: 0.2;
+    transform: translateY(2px) scaleY(0.95);
+  }
+  50% {
+    opacity: 0.75;
+    transform: translateY(-2px) scaleY(1.05);
+  }
+  100% {
+    opacity: 0.2;
+    transform: translateY(2px) scaleY(0.95);
+  }
+}
+
+.animate-rangoli-slow {
+  animation: rangoli-spin 56s linear infinite;
+}
+
+.animate-rangoli-reverse {
+  animation: rangoli-spin-reverse 72s linear infinite;
+}
+
+.animate-sticker-float {
+  animation: sticker-float 5.2s ease-in-out infinite;
+}
+
+.animate-heritage-in {
+  animation: heritage-enter 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-steam {
+  animation: steam-rise 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rangoli-slow,
+  .animate-rangoli-reverse,
+  .animate-sticker-float,
+  .animate-heritage-in,
+  .animate-steam {
+    animation: none !important;
+  }
+  .heritage-stamp {
+    transition: none !important;
+  }
 }
 
 .text-scale-large {
@@ -108,9 +239,10 @@
     display: none !important;
   }
   html,
-  body {
+  body,
+  .heritage-canvas {
     background: #ffffff !important;
-    color: #09090b !important;
-    color-scheme: light !important;
+    background-image: none !important;
+    color: #000000 !important;
   }
 }

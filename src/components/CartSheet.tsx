@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { AlertCircle, CheckCircle2, Minus, Plus, Send, Users, X } from "lucide-react";
+import { JharokhaBorder } from "@/components/HeritageArt";
 import { formatRupees } from "@/components/VegMark";
 import type { CustomerSessionData } from "@/types/dining";
 
@@ -66,15 +67,16 @@ export function CartSheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/75 backdrop-blur-xs" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl border border-white/10 bg-[#111113] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
-          <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#211613]/50 backdrop-blur-xs" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-[#C2872B]/45 bg-[#FBF6EA] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+          <JharokhaBorder className="h-3.5 w-full shrink-0" />
+          <div className="flex items-center justify-between border-b border-[#C2872B]/25 px-6 py-3.5">
             <div>
-              <Dialog.Title className="text-xl font-semibold text-[#FAFAFA]">
+              <Dialog.Title className="font-editorial text-xl font-bold text-[#211613]">
                 Shared Table Cart
               </Dialog.Title>
-              <Dialog.Description className="mt-1 flex items-center gap-1.5 font-mono text-xs text-[#A1A1AA]">
-                <Users className="h-3.5 w-3.5 text-[#D4D4D8]" aria-hidden="true" />
+              <Dialog.Description className="mt-0.5 flex items-center gap-1.5 font-mono text-xs text-[#5C473D]">
+                <Users className="h-3.5 w-3.5 text-[#5C151B]" aria-hidden="true" />
                 <span>
                   {session.tableLabel} · {session.activeMembersCount}{" "}
                   {session.activeMembersCount === 1 ? "device" : "devices"} connected
@@ -85,7 +87,7 @@ export function CartSheet({
               <button
                 type="button"
                 aria-label="Close shared cart"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-[#5C151B]/15 bg-[#F4EAD5] text-[#5C151B] hover:bg-[#EADBC0]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -95,26 +97,28 @@ export function CartSheet({
           <div className="flex-1 overflow-y-auto px-6 py-4">
             {cart.items.length === 0 ? (
               <div className="py-12 text-center">
-                <p className="text-lg font-medium text-[#FAFAFA]">Your table cart is empty</p>
-                <p className="mt-1 text-sm text-[#A1A1AA]">
+                <p className="font-editorial text-lg font-semibold text-[#211613]">
+                  Your table cart is empty
+                </p>
+                <p className="mt-1 text-sm text-[#5C473D]">
                   Dishes added from any phone at {session.tableLabel} appear here.
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-white/[0.06]">
+              <ul className="divide-y divide-[#5C151B]/10">
                 {cart.items.map((ci) => (
                   <li key={ci.id} className="py-3.5 first:pt-0 last:pb-0">
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="text-sm font-semibold text-[#FAFAFA]">
+                        <p className="text-sm font-semibold text-[#211613]">
                           {ci.displayName}
                           {ci.variantName ? ` (${ci.variantName})` : ""}
                         </p>
-                        <p className="mt-0.5 text-xs text-[#A1A1AA]">
+                        <p className="mt-0.5 text-xs text-[#5C473D]">
                           {formatRupees(ci.unitPricePaise)} each · Added by {ci.addedByLabel}
                         </p>
                         {!ci.isAvailable && (
-                          <p className="mt-1 text-xs font-semibold text-[#D4D4D8]">
+                          <p className="mt-1 text-xs font-semibold text-[#9B2C25]">
                             Unavailable — remove to send order
                           </p>
                         )}
@@ -126,7 +130,7 @@ export function CartSheet({
                               value={noteDraft}
                               onChange={(e) => setNoteDraft(e.target.value)}
                               placeholder="Preparation instruction"
-                              className="min-h-9 flex-1 rounded-lg border border-white/10 bg-[#09090B] px-2.5 text-xs text-[#FAFAFA] focus:border-white/35 focus:outline-none"
+                              className="min-h-9 flex-1 rounded-lg border border-[#5C151B]/25 bg-[#F4EAD5]/60 px-2.5 text-xs text-[#211613] focus:border-[#5C151B] focus:outline-none"
                             />
                             <button
                               type="button"
@@ -140,7 +144,7 @@ export function CartSheet({
                                 });
                                 setEditingNoteId(null);
                               }}
-                              className="min-h-9 rounded-lg bg-[#FAFAFA] px-3 text-xs font-semibold text-[#09090B]"
+                              className="min-h-9 rounded-lg bg-[#5C151B] px-3 text-xs font-semibold text-[#FBF6EA]"
                             >
                               Save
                             </button>
@@ -148,7 +152,7 @@ export function CartSheet({
                         ) : (
                           <div className="mt-1.5 flex items-center gap-2">
                             {ci.specialInstructions ? (
-                              <p className="text-xs italic text-[#A1A1AA]">
+                              <p className="text-xs italic text-[#5C473D]">
                                 Note: {ci.specialInstructions}
                               </p>
                             ) : null}
@@ -158,7 +162,7 @@ export function CartSheet({
                                 setEditingNoteId(ci.id);
                                 setNoteDraft(ci.specialInstructions);
                               }}
-                              className="text-xs font-medium text-[#D4D4D8] hover:text-[#FAFAFA] hover:underline"
+                              className="text-xs font-semibold text-[#5C151B] hover:underline"
                             >
                               {ci.specialInstructions ? "Edit note" : "+ Add note"}
                             </button>
@@ -167,7 +171,7 @@ export function CartSheet({
                       </div>
 
                       <div className="flex flex-col items-end gap-1.5">
-                        <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181B]">
+                        <div className="inline-flex items-center rounded-full border border-[#5C151B]/20 bg-[#EADBC0]/75">
                           <button
                             type="button"
                             aria-label={`Decrease ${ci.displayName}`}
@@ -179,11 +183,11 @@ export function CartSheet({
                                 quantity: ci.quantity - 1,
                               })
                             }
-                            className="flex h-9 w-9 items-center justify-center rounded-l-full text-[#FAFAFA] hover:bg-white/[0.06]"
+                            className="flex h-9 w-9 items-center justify-center rounded-l-full text-[#5C151B] hover:bg-[#EADBC0]"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
-                          <span className="tabular-nums min-w-6 text-center text-xs font-semibold text-[#FAFAFA]">
+                          <span className="tabular-nums min-w-6 text-center text-xs font-bold text-[#211613]">
                             {ci.quantity}
                           </span>
                           <button
@@ -197,12 +201,12 @@ export function CartSheet({
                                 quantity: ci.quantity + 1,
                               })
                             }
-                            className="flex h-9 w-9 items-center justify-center rounded-r-full text-[#FAFAFA] hover:bg-white/[0.06]"
+                            className="flex h-9 w-9 items-center justify-center rounded-r-full text-[#5C151B] hover:bg-[#EADBC0]"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
                         </div>
-                        <span className="tabular-nums text-sm font-semibold text-[#FAFAFA]">
+                        <span className="tabular-nums text-sm font-bold text-[#211613]">
                           {formatRupees(ci.lineTotalPaise)}
                         </span>
                       </div>
@@ -213,31 +217,31 @@ export function CartSheet({
             )}
 
             {cart.items.length > 0 && (
-              <div className="polar-inset mt-5 space-y-2 rounded-2xl p-4">
-                <div className="flex justify-between text-sm text-[#A1A1AA]">
+              <div className="mt-5 space-y-2 rounded-2xl border border-[#C2872B]/35 bg-[#F4EAD5]/75 p-4">
+                <div className="flex justify-between text-sm text-[#5C473D]">
                   <span>Items subtotal</span>
-                  <span className="tabular-nums font-medium text-[#FAFAFA]">
+                  <span className="tabular-nums font-semibold text-[#211613]">
                     {formatRupees(cart.subtotalPaise)}
                   </span>
                 </div>
-                <div className="flex justify-between text-sm text-[#A1A1AA]">
+                <div className="flex justify-between text-sm text-[#5C473D]">
                   <span>
                     {restaurant.settings.taxLabel}
                     {taxInclusive ? " (included)" : ""}
                   </span>
-                  <span className="tabular-nums font-medium text-[#FAFAFA]">
+                  <span className="tabular-nums font-semibold text-[#211613]">
                     {formatRupees(estimatedTax)}
                   </span>
                 </div>
-                <div className="flex justify-between border-t border-white/[0.08] pt-2.5 text-base font-semibold text-[#FAFAFA]">
+                <div className="flex justify-between border-t border-[#C2872B]/30 pt-2.5 text-base font-bold text-[#211613]">
                   <span>Estimated round total</span>
-                  <span className="tabular-nums">{formatRupees(estimatedTotal)}</span>
+                  <span className="tabular-nums text-[#5C151B]">{formatRupees(estimatedTotal)}</span>
                 </div>
               </div>
             )}
 
             {cart.items.length > 0 && (
-              <p className="mt-4 text-xs leading-relaxed text-[#71717A]">
+              <p className="mt-4 text-xs leading-relaxed text-[#7A6255]">
                 {restaurant.settings.orderApprovalRequired
                   ? "Orders go to Classic Foods staff for confirmation before preparation starts."
                   : "Sending submits this round directly to the kitchen."}
@@ -247,22 +251,22 @@ export function CartSheet({
             {submitError && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-xl border border-white/20 bg-[#18181B] p-3 text-xs text-[#FAFAFA]"
+                className="mt-3 flex items-start gap-2 rounded-xl border border-[#9B2C25]/35 bg-[#9B2C25]/10 p-3 text-xs text-[#5C151B]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#9B2C25]" aria-hidden="true" />
                 <span>{submitError}</span>
               </div>
             )}
           </div>
 
           {cart.items.length > 0 && (
-            <div className="flex items-center gap-3 border-t border-white/[0.08] bg-[#111113] px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-3 border-t border-[#C2872B]/25 bg-[#FBF6EA] px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void onClearCart()}
                 aria-label="Clear table cart"
-                className="min-h-12 rounded-full border border-white/12 px-4 text-xs font-semibold text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
+                className="min-h-12 rounded-full border border-[#5C151B]/25 px-4 text-xs font-semibold text-[#5C151B] transition hover:bg-[#EADBC0]"
               >
                 Clear
               </button>
@@ -271,12 +275,12 @@ export function CartSheet({
                 type="button"
                 disabled={submitting || hasUnavailable || isLocked}
                 onClick={() => void handleSubmit()}
-                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
+                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#5C151B] px-6 py-3 text-sm font-semibold text-[#FBF6EA] shadow-md transition hover:bg-[#3F0D12] disabled:opacity-50"
               >
                 {restaurant.settings.orderApprovalRequired ? (
-                  <Send className="h-4 w-4" aria-hidden="true" />
+                  <Send className="h-4 w-4 text-[#DFA944]" aria-hidden="true" />
                 ) : (
-                  <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  <CheckCircle2 className="h-4 w-4 text-[#DFA944]" aria-hidden="true" />
                 )}
                 <span>
                   {submitting

@@ -18,7 +18,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#09090B",
+  themeColor: "#F4EAD5",
 };
 
 export default function RootLayout({
@@ -27,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-dvh bg-[#09090B] text-[#FAFAFA] antialiased selection:bg-white/20 selection:text-white">
+    <html lang="en">
+      <body className="heritage-canvas min-h-dvh text-[#211613] antialiased selection:bg-[#C2872B]/25 selection:text-[#211613]">
         {children}
       </body>
     </html>

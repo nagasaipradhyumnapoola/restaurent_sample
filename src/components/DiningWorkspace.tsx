@@ -16,6 +16,7 @@ import { AssistanceTab } from "@/components/AssistanceTab";
 import { BillTab } from "@/components/BillTab";
 import { CartSheet } from "@/components/CartSheet";
 import { DishDetailSheet } from "@/components/DishDetailSheet";
+import { JharokhaBorder, RangoliMandala, SteamingKaapiBadge } from "@/components/HeritageArt";
 import { MenuTab } from "@/components/MenuTab";
 import { OrdersTab } from "@/components/OrdersTab";
 import { formatRupees, VegMark } from "@/components/VegMark";
@@ -320,29 +321,36 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
 
   if (data.session.status === "closed") {
     return (
-      <main className="relative flex min-h-dvh items-center justify-center bg-[#09090B] px-4 py-8">
-        <div className="polar-card w-full max-w-md rounded-2xl p-8 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl border border-white/10 bg-[#18181B]">
-            <VegMark className="h-4 w-4" />
+      <main className="flex min-h-dvh items-center justify-center px-4 py-8">
+        <div className="heritage-frame animate-heritage-in w-full max-w-md overflow-hidden rounded-3xl text-center">
+          <JharokhaBorder className="h-4 w-full" />
+          <div className="p-8">
+            <div className="mx-auto flex justify-center">
+              <RangoliMandala className="h-16 w-16" />
+            </div>
+            <p className="mt-3 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#C2872B]">
+              Nandri · Thank you
+            </p>
+            <h1 className="font-editorial mt-1.5 text-2xl font-bold tracking-tight text-[#211613]">
+              Dining Session Completed
+            </h1>
+            <p className="mt-2.5 text-sm leading-relaxed text-[#5C473D]">
+              Thank you for visiting{" "}
+              <strong className="text-[#211613]">{data.restaurant.name}</strong>. This session for{" "}
+              {data.session.tableLabel} has been closed by restaurant staff.
+            </p>
+            <a
+              href={`/r/${data.restaurant.slug}/t/${tableToken}`}
+              onClick={async (e) => {
+                e.preventDefault();
+                await fetch("/api/customer/session", { method: "DELETE" });
+                window.location.reload();
+              }}
+              className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#5C151B] px-6 py-3 text-sm font-semibold text-[#FBF6EA] transition hover:bg-[#3F0D12]"
+            >
+              Start fresh if seated again
+            </a>
           </div>
-          <h1 className="mt-4 text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-            Dining Session Completed
-          </h1>
-          <p className="mt-2.5 text-sm leading-relaxed text-[#A1A1AA]">
-            Thank you for visiting <strong className="text-[#FAFAFA]">{data.restaurant.name}</strong>
-            . This session for {data.session.tableLabel} has been closed by restaurant staff.
-          </p>
-          <a
-            href={`/r/${data.restaurant.slug}/t/${tableToken}`}
-            onClick={async (e) => {
-              e.preventDefault();
-              await fetch("/api/customer/session", { method: "DELETE" });
-              window.location.reload();
-            }}
-            className="mt-6 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
-          >
-            Start fresh if seated again
-          </a>
         </div>
       </main>
     );
@@ -358,29 +366,32 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
 
   return (
     <div
-      className={`min-h-dvh bg-[#09090B] text-[#FAFAFA] ${
+      className={`min-h-dvh text-[#211613] ${
         data.cart.itemCount > 0 ? "pb-44 md:pb-28" : "pb-28 md:pb-16"
       } ${largeText ? "text-scale-large" : ""}`}
     >
-      {/* Top Frosted Monochrome Header */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090B]/92 backdrop-blur-md no-print">
-        <div className="mx-auto flex h-[56px] max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
+      {/* Frosted Heritage Top Masthead */}
+      <header className="sticky top-0 z-30 border-b border-[#C2872B]/30 bg-[#FBF6EA]/92 backdrop-blur-md no-print">
+        <div className="mx-auto flex h-[60px] max-w-5xl items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <VegMark className="h-3.5 w-3.5" />
+            <SteamingKaapiBadge className="h-8 w-8 shrink-0" />
             <div className="min-w-0">
-              <h1 className="font-editorial truncate text-base font-semibold leading-tight text-[#FAFAFA] sm:text-lg">
-                {data.restaurant.name}
-              </h1>
-              <p className="truncate font-mono text-[11px] text-[#A1A1AA]">
+              <div className="flex items-center gap-1.5">
+                <VegMark className="h-3 w-3" />
+                <h1 className="font-editorial truncate text-base font-bold leading-tight text-[#211613] sm:text-lg">
+                  {data.restaurant.name}
+                </h1>
+              </div>
+              <p className="truncate font-mono text-[11px] font-medium text-[#5C473D]">
                 {data.session.tableLabel} · {data.member?.guestLabel ?? "Guest"}
               </p>
             </div>
           </div>
 
-          {/* Desktop Tab Switcher */}
+          {/* Desktop Heritage Pill Navigation */}
           <nav
             aria-label="Desktop table navigation"
-            className="hidden items-center gap-1 rounded-full border border-white/[0.08] bg-[#111113] p-1 md:flex"
+            className="hidden items-center gap-1 rounded-full border border-[#C2872B]/35 bg-[#F4EAD5]/85 p-1 md:flex"
           >
             {(
               [
@@ -399,8 +410,8 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
                   aria-current={active ? "page" : undefined}
                   className={`inline-flex min-h-8 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold transition ${
                     active
-                      ? "bg-[#FAFAFA] text-[#09090B]"
-                      : "text-[#A1A1AA] hover:text-[#FAFAFA]"
+                      ? "bg-[#5C151B] text-[#FBF6EA] shadow-sm"
+                      : "text-[#5C473D] hover:text-[#211613]"
                   }`}
                 >
                   <span>{nav.label}</span>
@@ -408,8 +419,8 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
                     <span
                       className={`tabular-nums rounded-full px-1.5 text-[10px] font-bold ${
                         active
-                          ? "bg-[#09090B] text-[#FAFAFA]"
-                          : "bg-white/15 text-[#FAFAFA]"
+                          ? "bg-[#DFA944] text-[#211613]"
+                          : "bg-[#5C151B] text-[#FBF6EA]"
                       }`}
                     >
                       {nav.badge}
@@ -427,8 +438,8 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
             aria-label="Toggle larger text"
             className={`flex min-h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition ${
               largeText
-                ? "border-white/40 bg-[#FAFAFA] text-[#09090B]"
-                : "border-white/10 bg-[#18181B] text-[#A1A1AA] hover:border-white/25 hover:text-[#FAFAFA]"
+                ? "border-[#5C151B] bg-[#5C151B] text-[#FBF6EA]"
+                : "border-[#5C151B]/20 bg-[#F4EAD5]/80 text-[#5C151B] hover:border-[#5C151B]/45"
             }`}
           >
             <Type className="h-3.5 w-3.5" aria-hidden="true" />
@@ -442,16 +453,16 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
         {(isOffline || syncError) && (
           <div
             role="alert"
-            className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/20 bg-[#18181B] px-3.5 py-2.5 text-xs font-medium text-[#FAFAFA]"
+            className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#9B2C25]/35 bg-[#9B2C25]/10 px-3.5 py-2.5 text-xs font-medium text-[#5C151B]"
           >
             <span className="flex items-center gap-2">
-              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+              <WifiOff className="h-3.5 w-3.5 shrink-0 text-[#9B2C25]" aria-hidden="true" />
               <span>{isOffline ? "Offline — changes resume when connected." : syncError}</span>
             </span>
             <button
               type="button"
               onClick={() => void refreshSession()}
-              className="flex min-h-8 shrink-0 items-center gap-1 rounded-full border border-white/15 bg-[#27272A] px-2.5 text-xs font-semibold text-[#FAFAFA] hover:bg-[#3F3F46]"
+              className="flex min-h-8 shrink-0 items-center gap-1 rounded-full bg-[#5C151B] px-2.5 text-xs font-semibold text-[#FBF6EA]"
             >
               <RefreshCw className="h-3 w-3" aria-hidden="true" />
               <span>Retry</span>
@@ -462,13 +473,13 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
         {bannerNotice && (
           <div
             role="status"
-            className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#18181B] px-3.5 py-2.5 text-xs font-medium text-[#FAFAFA]"
+            className="mb-2.5 flex items-center justify-between gap-2 rounded-xl border border-[#1E3F2D]/30 bg-[#1E3F2D]/10 px-3.5 py-2.5 text-xs font-semibold text-[#1E3F2D]"
           >
             <span>{bannerNotice}</span>
             <button
               type="button"
               onClick={() => setBannerNotice(null)}
-              className="shrink-0 font-semibold text-[#D4D4D8] underline underline-offset-4 hover:text-[#FAFAFA]"
+              className="shrink-0 underline underline-offset-4"
             >
               Dismiss
             </button>
@@ -515,33 +526,33 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
         )}
       </main>
 
-      {/* Persistent Compact Cart Bar */}
+      {/* Persistent Royal Maroon Floating Cart Pill */}
       {data.cart.itemCount > 0 && (
         <div className="fixed inset-x-0 bottom-[calc(4.65rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md px-4 md:bottom-6 md:max-w-lg no-print">
           <button
             type="button"
             onClick={() => setCartOpen(true)}
-            className="flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border border-white/20 bg-[#18181B]/95 px-4 py-2.5 text-[#FAFAFA] shadow-[0_14px_40px_rgba(0,0,0,0.8)] backdrop-blur-md transition hover:border-white/35"
+            className="heritage-tapestry flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl px-4 py-2.5 text-[#FBF6EA] shadow-[0_14px_34px_rgba(63,13,18,0.45)] transition hover:-translate-y-0.5"
           >
             <div className="flex items-center gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-[#27272A] text-[#FAFAFA]">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#DFA944] text-[#211613]">
                 <ShoppingBag className="h-4 w-4" aria-hidden="true" />
               </span>
               <div className="text-left">
-                <p className="text-sm font-semibold leading-tight text-[#FAFAFA]">
+                <p className="text-sm font-semibold leading-tight text-white">
                   {data.cart.itemCount} {data.cart.itemCount === 1 ? "item" : "items"} in table cart
                 </p>
-                <p className="mt-0.5 font-mono text-[11px] text-[#A1A1AA]">
+                <p className="mt-0.5 font-mono text-[11px] text-[#EADBC0]">
                   {data.session.tableLabel} · {data.session.activeMembersCount}{" "}
                   {data.session.activeMembersCount === 1 ? "device" : "devices"}
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="tabular-nums text-sm font-bold text-[#FAFAFA]">
+              <span className="tabular-nums text-sm font-bold text-[#DFA944]">
                 {formatRupees(data.cart.subtotalPaise)}
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#09090B]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[#DFA944] px-3 py-1.5 text-xs font-bold text-[#211613]">
                 <span>Review</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </span>
@@ -553,7 +564,7 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
       {/* Minimal 4-Destination Bottom Navigation (Mobile) */}
       <nav
         aria-label="Primary table navigation"
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-white/[0.08] bg-[#09090B]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden no-print"
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-[#C2872B]/35 bg-[#FBF6EA]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden no-print"
       >
         <div className="mx-auto grid max-w-2xl grid-cols-4">
           {(
@@ -573,19 +584,19 @@ export function DiningWorkspace({ initialData, tableToken }: Props) {
                 onClick={() => switchTab(nav.id)}
                 aria-current={active ? "page" : undefined}
                 className={`relative flex min-h-16 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition ${
-                  active ? "text-[#FAFAFA]" : "text-[#71717A] hover:text-[#D4D4D8]"
+                  active ? "text-[#5C151B]" : "text-[#7A6255] hover:text-[#211613]"
                 }`}
               >
                 {active && (
                   <span
-                    className="absolute top-0 h-[2px] w-10 rounded-full bg-[#FAFAFA]"
+                    className="absolute top-0 h-[3px] w-10 rounded-full bg-[#5C151B]"
                     aria-hidden="true"
                   />
                 )}
                 <span className="relative">
                   <Icon className="h-5 w-5 stroke-[1.75]" aria-hidden="true" />
                   {nav.badge > 0 && (
-                    <span className="tabular-nums absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FAFAFA] px-1 text-[10px] font-bold text-[#09090B]">
+                    <span className="tabular-nums absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#5C151B] px-1 text-[10px] font-bold text-[#FBF6EA]">
                       {nav.badge}
                     </span>
                   )}

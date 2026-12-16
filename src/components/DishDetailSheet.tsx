@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Minus, Plus, X } from "lucide-react";
+import { JharokhaBorder } from "@/components/HeritageArt";
 import { formatRupees, VegMark } from "@/components/VegMark";
 import type { MenuItemDTO } from "@/types/dining";
 
@@ -19,11 +20,11 @@ interface Props {
   disabled?: boolean;
 }
 
-const PREP_CHIPS = [
+const INDIAN_PREP_CHIPS = [
   "Less spicy",
   "No onion / garlic",
   "Extra crispy",
-  "Serve hot",
+  "Serve piping hot",
 ];
 
 export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: Props) {
@@ -80,152 +81,156 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/75 backdrop-blur-xs" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#111113] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
-          <div className="flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
-                <VegMark className="h-3.5 w-3.5" />
-                <span>
-                  {activeSource === "swiggy_indexed" ? "Swiggy-indexed price" : "Indicative price"}
-                </span>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#211613]/50 backdrop-blur-xs" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-[#C2872B]/45 bg-[#FBF6EA] pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+          <JharokhaBorder className="h-3.5 w-full" />
+          <div className="p-6 pt-4">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 text-xs font-medium text-[#1E3F2D]">
+                  <VegMark className="h-3.5 w-3.5" />
+                  <span>
+                    {activeSource === "swiggy_indexed" ? "Swiggy-indexed price" : "Indicative price"}
+                  </span>
+                </div>
+                <Dialog.Title className="font-editorial mt-2 text-2xl font-bold tracking-tight text-[#211613]">
+                  {item.displayName}
+                </Dialog.Title>
+                {item.description && (
+                  <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-[#5C473D]">
+                    {item.description}
+                  </Dialog.Description>
+                )}
               </div>
-              <Dialog.Title className="mt-2 text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-                {item.displayName}
-              </Dialog.Title>
-              {item.description && (
-                <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-[#A1A1AA]">
-                  {item.description}
-                </Dialog.Description>
-              )}
+              <Dialog.Close asChild>
+                <button
+                  type="button"
+                  aria-label="Close dish details"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#5C151B]/15 bg-[#F4EAD5] text-[#5C151B] hover:bg-[#EADBC0]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </Dialog.Close>
             </div>
-            <Dialog.Close asChild>
-              <button
-                type="button"
-                aria-label="Close dish details"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </Dialog.Close>
-          </div>
 
-          {item.variants.length > 0 && (
-            <fieldset className="mt-6">
-              <legend className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
-                Choose portion size
-              </legend>
-              <div className="mt-2.5 space-y-2">
-                {item.variants.map((variant) => {
-                  const selected = variant.id === selectedVariantId;
-                  return (
-                    <label
-                      key={variant.id}
-                      className={`flex min-h-12 cursor-pointer items-center justify-between rounded-xl border px-3.5 py-3 transition ${
-                        selected
-                          ? "border-white/45 bg-white/[0.08]"
-                          : "border-white/[0.08] bg-[#09090B] hover:border-white/20"
-                      } ${!variant.isAvailable ? "opacity-50" : ""}`}
-                    >
-                      <span className="flex items-center gap-3">
-                        <input
-                          type="radio"
-                          name="dish-variant"
-                          checked={selected}
-                          disabled={!variant.isAvailable}
-                          onChange={() => setSelectedVariantId(variant.id)}
-                          className="h-4 w-4 accent-white"
-                        />
-                        <span className="text-sm font-semibold text-[#FAFAFA]">
-                          {variant.name}
-                          {!variant.isAvailable && " (Unavailable)"}
+            {item.variants.length > 0 && (
+              <fieldset className="mt-6">
+                <legend className="text-xs font-bold uppercase tracking-wider text-[#5C151B]">
+                  Choose portion size
+                </legend>
+                <div className="mt-2.5 space-y-2">
+                  {item.variants.map((variant) => {
+                    const selected = variant.id === selectedVariantId;
+                    return (
+                      <label
+                        key={variant.id}
+                        className={`flex min-h-12 cursor-pointer items-center justify-between rounded-xl border px-3.5 py-3 transition ${
+                          selected
+                            ? "border-[#5C151B] bg-[#EADBC0]/75"
+                            : "border-[#5C151B]/15 bg-[#F4EAD5]/50 hover:border-[#C2872B]"
+                        } ${!variant.isAvailable ? "opacity-50" : ""}`}
+                      >
+                        <span className="flex items-center gap-3">
+                          <input
+                            type="radio"
+                            name="dish-variant"
+                            checked={selected}
+                            disabled={!variant.isAvailable}
+                            onChange={() => setSelectedVariantId(variant.id)}
+                            className="h-4 w-4 accent-[#5C151B]"
+                          />
+                          <span className="text-sm font-semibold text-[#211613]">
+                            {variant.name}
+                            {!variant.isAvailable && " (Unavailable)"}
+                          </span>
                         </span>
-                      </span>
-                      <span className="tabular-nums text-sm font-semibold text-[#FAFAFA]">
-                        {formatRupees(variant.pricePaise)}
-                      </span>
-                    </label>
+                        <span className="tabular-nums text-sm font-bold text-[#5C151B]">
+                          {formatRupees(variant.pricePaise)}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            )}
+
+            <div className="mt-6">
+              <label
+                htmlFor="dish-instructions"
+                className="block text-xs font-bold uppercase tracking-wider text-[#5C151B]"
+              >
+                Preparation note{" "}
+                <span className="font-normal normal-case text-[#7A6255]">(optional)</span>
+              </label>
+
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {INDIAN_PREP_CHIPS.map((chip) => {
+                  const active = instructions.toLowerCase().includes(chip.toLowerCase());
+                  return (
+                    <button
+                      key={chip}
+                      type="button"
+                      onClick={() => toggleChip(chip)}
+                      className={`min-h-8 rounded-full border px-3 text-[11px] font-semibold transition ${
+                        active
+                          ? "border-[#5C151B] bg-[#5C151B] text-[#FBF6EA]"
+                          : "border-[#5C151B]/20 bg-[#EADBC0]/55 text-[#5C151B] hover:border-[#5C151B]"
+                      }`}
+                    >
+                      {chip}
+                    </button>
                   );
                 })}
               </div>
-            </fieldset>
-          )}
 
-          <div className="mt-6">
-            <label
-              htmlFor="dish-instructions"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
-            >
-              Preparation note <span className="font-normal normal-case text-[#71717A]">(optional)</span>
-            </label>
-
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {PREP_CHIPS.map((chip) => {
-                const active = instructions.toLowerCase().includes(chip.toLowerCase());
-                return (
-                  <button
-                    key={chip}
-                    type="button"
-                    onClick={() => toggleChip(chip)}
-                    className={`min-h-8 rounded-full border px-3 text-[11px] font-medium transition ${
-                      active
-                        ? "border-white/45 bg-[#FAFAFA] text-[#09090B]"
-                        : "border-white/10 bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                );
-              })}
+              <input
+                id="dish-instructions"
+                type="text"
+                maxLength={140}
+                placeholder="e.g. Less spicy, serve hot"
+                value={instructions}
+                onChange={(e) => setInstructions(e.target.value)}
+                className="mt-2.5 min-h-11 w-full rounded-xl border border-[#5C151B]/25 bg-[#F4EAD5]/55 px-3.5 py-2.5 text-sm text-[#211613] placeholder:text-[#7A6255]/65 focus:border-[#5C151B] focus:bg-[#FFFDF8] focus:outline-none"
+              />
+              <p className="mt-1.5 text-[11px] text-[#7A6255]">
+                Subject to kitchen feasibility upon staff approval.
+              </p>
             </div>
 
-            <input
-              id="dish-instructions"
-              type="text"
-              maxLength={140}
-              placeholder="e.g. Less spicy, serve hot"
-              value={instructions}
-              onChange={(e) => setInstructions(e.target.value)}
-              className="mt-2.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-white/35 focus:outline-none"
-            />
-            <p className="mt-1.5 text-[11px] text-[#71717A]">
-              Subject to kitchen feasibility upon staff approval.
-            </p>
-          </div>
+            <div className="mt-6 flex items-center justify-between gap-3 border-t border-[#C2872B]/25 pt-4">
+              <div className="inline-flex items-center rounded-full border border-[#5C151B]/20 bg-[#EADBC0]/75">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="flex h-11 w-10 items-center justify-center rounded-l-full text-[#5C151B] hover:bg-[#EADBC0]"
+                >
+                  <Minus className="h-4 w-4" />
+                </button>
+                <span className="tabular-nums min-w-7 text-center text-sm font-bold text-[#211613]">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => setQuantity((q) => Math.min(20, q + 1))}
+                  className="flex h-11 w-10 items-center justify-center rounded-r-full text-[#5C151B] hover:bg-[#EADBC0]"
+                >
+                  <Plus className="h-4 w-4" />
+                </button>
+              </div>
 
-          <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-            <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181B]">
               <button
                 type="button"
-                aria-label="Decrease quantity"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex h-11 w-10 items-center justify-center rounded-l-full text-[#FAFAFA] hover:bg-white/[0.06]"
+                disabled={disabled || saving || !item.isAvailable}
+                onClick={() => void handleConfirm()}
+                className="min-h-12 flex-1 rounded-full bg-[#5C151B] px-5 py-3 text-sm font-semibold text-[#FBF6EA] shadow-md transition hover:bg-[#3F0D12] disabled:opacity-50"
               >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="tabular-nums min-w-7 text-center text-sm font-semibold text-[#FAFAFA]">
-                {quantity}
-              </span>
-              <button
-                type="button"
-                aria-label="Increase quantity"
-                onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                className="flex h-11 w-10 items-center justify-center rounded-r-full text-[#FAFAFA] hover:bg-white/[0.06]"
-              >
-                <Plus className="h-4 w-4" />
+                {saving
+                  ? "Adding..."
+                  : `Add to table cart · ${formatRupees(activePrice * quantity)}`}
               </button>
             </div>
-
-            <button
-              type="button"
-              disabled={disabled || saving || !item.isAvailable}
-              onClick={() => void handleConfirm()}
-              className="min-h-12 flex-1 rounded-full bg-[#FAFAFA] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
-            >
-              {saving
-                ? "Adding..."
-                : `Add to table cart · ${formatRupees(activePrice * quantity)}`}
-            </button>
           </div>
         </Dialog.Content>
       </Dialog.Portal>

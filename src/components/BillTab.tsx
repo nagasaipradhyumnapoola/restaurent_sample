@@ -11,6 +11,7 @@ import {
   Receipt,
   Store,
 } from "lucide-react";
+import { FloralRangoliDivider, HeritageSticker, JharokhaBorder } from "@/components/HeritageArt";
 import { formatRupees } from "@/components/VegMark";
 import type { CustomerSessionData } from "@/types/dining";
 
@@ -99,14 +100,23 @@ export function BillTab({ data, onRequestBill }: Props) {
 
   return (
     <div className="space-y-5 pb-6">
-      {/* Polar Monochrome Ledger Header */}
-      <section className="polar-card rounded-2xl p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* Illuminated Heritage Ledger Banner */}
+      <section className="heritage-tapestry relative overflow-hidden rounded-3xl p-5 text-[#FBF6EA] sm:p-6">
+        <div className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 opacity-20">
+          <img
+            src="/heritage/sticker-mandala.jpg"
+            alt=""
+            aria-hidden="true"
+            className="animate-rangoli-slow h-full w-full rounded-full object-cover"
+          />
+        </div>
+
+        <div className="relative flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A1A1AA]">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#DFA944]">
               {session.tableLabel} · Bill {bill.billNumber}
             </p>
-            <h2 className="mt-1.5 text-4xl font-semibold tabular-nums tracking-tight text-[#FAFAFA]">
+            <h2 className="font-editorial mt-1.5 text-4xl font-bold tabular-nums tracking-tight text-white">
               {formatRupees(bill.totalPaise)}
             </h2>
           </div>
@@ -114,15 +124,15 @@ export function BillTab({ data, onRequestBill }: Props) {
           <span
             className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${
               isSettled
-                ? "border-white bg-[#FAFAFA] text-[#09090B]"
+                ? "border-[#DFA944] bg-[#1E3F2D] text-[#FBF6EA]"
                 : bill.status === "final_requested" || bill.status === "finalised"
-                  ? "border-white/25 bg-white/10 text-[#FAFAFA]"
-                  : "border-white/12 bg-white/[0.04] text-[#A1A1AA]"
+                  ? "border-[#DFA944] bg-[#DFA944] text-[#211613]"
+                  : "border-[#DFA944]/40 bg-[#3F0D12]/80 text-[#FBF6EA]"
             }`}
           >
             {isSettled ? (
               <>
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#DFA944]" aria-hidden="true" />
                 <span>Paid &amp; Settled</span>
               </>
             ) : bill.status === "final_requested" ? (
@@ -141,7 +151,7 @@ export function BillTab({ data, onRequestBill }: Props) {
           </span>
         </div>
 
-        <p className="mt-2.5 text-xs leading-relaxed text-[#A1A1AA]">
+        <p className="relative mt-2.5 text-xs leading-relaxed text-[#EADBC0]">
           Includes all accepted dishes for {session.tableLabel}. Rejected or cancelled items are
           excluded.
         </p>
@@ -150,34 +160,41 @@ export function BillTab({ data, onRequestBill }: Props) {
       {message && !isSettled && (
         <div
           role={message.type === "err" ? "alert" : "status"}
-          className="flex items-start gap-2 rounded-xl border border-white/15 bg-[#18181B] px-3.5 py-2.5 text-xs font-medium text-[#FAFAFA]"
+          className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-semibold ${
+            message.type === "err"
+              ? "border-[#9B2C25]/35 bg-[#9B2C25]/10 text-[#5C151B]"
+              : "border-[#1E3F2D]/30 bg-[#1E3F2D]/10 text-[#1E3F2D]"
+          }`}
         >
-          <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
+          <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
           <span>{message.text}</span>
         </div>
       )}
 
       {pendingWarnCount !== null && (
-        <div role="alert" className="polar-card rounded-2xl border-white/20 p-4 text-sm text-[#FAFAFA]">
+        <div
+          role="alert"
+          className="heritage-card rounded-2xl border-[#C2872B] p-4 text-sm text-[#5C151B]"
+        >
           <p className="font-semibold">
             {pendingWarnCount} order round{pendingWarnCount > 1 ? "s are" : " is"} still awaiting
             staff approval
           </p>
-          <p className="mt-1 text-xs text-[#A1A1AA]">
+          <p className="mt-1 text-xs text-[#5C473D]">
             Pending dishes are not yet in your confirmed bill. Request the final bill anyway?
           </p>
           <div className="mt-3.5 flex items-center gap-3">
             <button
               type="button"
               onClick={() => void triggerBillRequest("final", true)}
-              className="min-h-10 rounded-full bg-[#FAFAFA] px-4 text-xs font-semibold text-[#09090B]"
+              className="min-h-10 rounded-full bg-[#5C151B] px-4 text-xs font-semibold text-[#FBF6EA]"
             >
               Yes, request final bill
             </button>
             <button
               type="button"
               onClick={() => setPendingWarnCount(null)}
-              className="min-h-10 px-2 text-xs font-semibold text-[#A1A1AA] hover:text-[#FAFAFA]"
+              className="min-h-10 px-2 text-xs font-semibold text-[#5C473D] hover:text-[#211613]"
             >
               Wait
             </button>
@@ -187,22 +204,22 @@ export function BillTab({ data, onRequestBill }: Props) {
 
       {/* Pending Items */}
       {bill.pendingLines.length > 0 && (
-        <section className="polar-card rounded-2xl p-4">
-          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#D4D4D8]">
+        <section className="heritage-card rounded-2xl border-[#C2872B]/50 p-4">
+          <div className="flex items-center gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#9B2C25]">
             <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Pending approval — not yet billed</span>
           </div>
-          <ul className="mt-2.5 divide-y divide-white/[0.06]">
+          <ul className="mt-2.5 divide-y divide-[#5C151B]/10">
             {bill.pendingLines.map((line) => (
               <li
                 key={line.orderItemId}
-                className="flex justify-between py-2 text-xs text-[#A1A1AA]"
+                className="flex justify-between py-2 text-xs text-[#5C473D]"
               >
                 <span>
                   {line.quantity} × {line.displayName}
                   {line.variantName ? ` (${line.variantName})` : ""}
                 </span>
-                <span className="tabular-nums font-medium text-[#FAFAFA]">
+                <span className="tabular-nums font-semibold text-[#211613]">
                   {formatRupees(line.lineTotalPaise)}
                 </span>
               </li>
@@ -213,100 +230,113 @@ export function BillTab({ data, onRequestBill }: Props) {
 
       {/* Itemised Bill + Counter Settlement */}
       <div className="grid gap-5 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
-        <section className="polar-card rounded-2xl p-5">
-          <h3 className="text-lg font-semibold text-[#FAFAFA]">Itemised Bill</h3>
+        <section className="heritage-frame overflow-hidden rounded-2xl">
+          <JharokhaBorder className="h-3.5 w-full" />
+          <div className="p-5 pt-3">
+            <h3 className="font-editorial text-xl font-bold text-[#211613]">Itemised Bill</h3>
 
-          {bill.confirmedLines.length === 0 ? (
-            <p className="mt-3 text-sm text-[#A1A1AA]">
-              No confirmed dishes billed yet. Accepted items appear here automatically.
-            </p>
-          ) : (
-            <>
-              <ul className="mt-3 divide-y divide-white/[0.06]">
-                {bill.confirmedLines.map((line) => (
-                  <li key={line.orderItemId} className="flex items-start justify-between gap-3 py-3">
-                    <div className="min-w-0">
-                      <p className="text-sm font-medium text-[#FAFAFA]">
-                        {line.effectiveQuantity} × {line.displayName}
-                        {line.variantName ? ` (${line.variantName})` : ""}
-                      </p>
-                      <p className="mt-0.5 text-xs text-[#A1A1AA]">
-                        {formatRupees(line.unitPricePaise)} each
-                        {line.cancelledQuantity > 0
-                          ? ` · ${line.cancelledQuantity} cancelled`
-                          : ""}
-                      </p>
-                    </div>
-                    <span className="tabular-nums text-sm font-semibold text-[#FAFAFA]">
-                      {formatRupees(line.lineTotalPaise)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
+            {bill.confirmedLines.length === 0 ? (
+              <p className="mt-3 text-sm text-[#5C473D]">
+                No confirmed dishes billed yet. Accepted items appear here automatically.
+              </p>
+            ) : (
+              <>
+                <ul className="mt-3 divide-y divide-[#5C151B]/10">
+                  {bill.confirmedLines.map((line) => (
+                    <li
+                      key={line.orderItemId}
+                      className="flex items-start justify-between gap-3 py-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="text-sm font-semibold text-[#211613]">
+                          {line.effectiveQuantity} × {line.displayName}
+                          {line.variantName ? ` (${line.variantName})` : ""}
+                        </p>
+                        <p className="mt-0.5 text-xs text-[#5C473D]">
+                          {formatRupees(line.unitPricePaise)} each
+                          {line.cancelledQuantity > 0
+                            ? ` · ${line.cancelledQuantity} cancelled`
+                            : ""}
+                        </p>
+                      </div>
+                      <span className="tabular-nums text-sm font-bold text-[#211613]">
+                        {formatRupees(line.lineTotalPaise)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
 
-              <div className="polar-inset mt-4 space-y-2 rounded-xl p-4 text-sm">
-                <div className="flex justify-between text-[#A1A1AA]">
-                  <span>Confirmed subtotal</span>
-                  <span className="tabular-nums font-medium text-[#FAFAFA]">
-                    {formatRupees(bill.subtotalPaise)}
-                  </span>
-                </div>
-                {bill.discountPaise > 0 && (
-                  <div className="flex justify-between text-[#D4D4D8]">
-                    <span>Discount</span>
-                    <span className="tabular-nums font-medium">
-                      -{formatRupees(bill.discountPaise)}
+                <div className="mt-4 space-y-2 rounded-xl border border-[#C2872B]/35 bg-[#F4EAD5]/75 p-4 text-sm">
+                  <div className="flex justify-between text-[#5C473D]">
+                    <span>Confirmed subtotal</span>
+                    <span className="tabular-nums font-semibold text-[#211613]">
+                      {formatRupees(bill.subtotalPaise)}
                     </span>
                   </div>
-                )}
-                <div className="flex justify-between text-[#A1A1AA]">
-                  <span>
-                    {restaurant.settings.taxLabel}
-                    {bill.taxInclusive ? " (included)" : ""}
-                  </span>
-                  <span className="tabular-nums font-medium text-[#FAFAFA]">
-                    {formatRupees(bill.taxPaise)}
-                  </span>
+                  {bill.discountPaise > 0 && (
+                    <div className="flex justify-between text-[#1E3F2D]">
+                      <span>Discount</span>
+                      <span className="tabular-nums font-semibold">
+                        -{formatRupees(bill.discountPaise)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-[#5C473D]">
+                    <span>
+                      {restaurant.settings.taxLabel}
+                      {bill.taxInclusive ? " (included)" : ""}
+                    </span>
+                    <span className="tabular-nums font-semibold text-[#211613]">
+                      {formatRupees(bill.taxPaise)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between border-t border-[#C2872B]/35 pt-2.5 text-base font-bold text-[#211613]">
+                    <span>Total payable</span>
+                    <span className="tabular-nums text-[#5C151B]">
+                      {formatRupees(bill.totalPaise)}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex justify-between border-t border-white/[0.08] pt-2.5 text-base font-bold text-[#FAFAFA]">
-                  <span>Total payable</span>
-                  <span className="tabular-nums">{formatRupees(bill.totalPaise)}</span>
-                </div>
-              </div>
-            </>
-          )}
+              </>
+            )}
+          </div>
         </section>
 
         {/* Settlement Receipt OR Pay-at-counter Actions */}
         {isSettled && bill.settlement ? (
-          <section className="polar-card rounded-2xl p-5">
-            <div className="flex items-center gap-2 text-[#FAFAFA]">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              <h3 className="text-lg font-semibold">Payment Recorded</h3>
+          <section className="heritage-card relative overflow-hidden rounded-2xl border-[#1E3F2D]/35 p-5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-[#1E3F2D]">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                <h3 className="font-editorial text-lg font-bold">Payment Recorded</h3>
+              </div>
+              <HeritageSticker label="Settled" tone="forest" rotate="2deg" />
             </div>
-            <dl className="mt-3.5 space-y-2.5 text-sm">
+            <dl className="mt-4 space-y-2.5 text-sm">
               <div className="flex justify-between">
-                <dt className="text-[#A1A1AA]">Method</dt>
-                <dd className="font-medium text-[#FAFAFA]">
+                <dt className="text-[#5C473D]">Method</dt>
+                <dd className="font-semibold text-[#211613]">
                   {PAYMENT_METHOD_LABELS[bill.settlement.paymentMethod] ??
                     bill.settlement.paymentMethod}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#A1A1AA]">Amount settled</dt>
-                <dd className="tabular-nums font-semibold text-[#FAFAFA]">
+                <dt className="text-[#5C473D]">Amount settled</dt>
+                <dd className="tabular-nums font-bold text-[#211613]">
                   {formatRupees(bill.settlement.amountPaise)}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#A1A1AA]">Recorded by</dt>
-                <dd className="text-[#FAFAFA]">
+                <dt className="text-[#5C473D]">Recorded by</dt>
+                <dd className="font-medium text-[#211613]">
                   {bill.settlement.recordedByName ?? "Billing Counter"}
                 </dd>
               </div>
             </dl>
 
-            <p className="mt-4 border-t border-white/[0.06] pt-4 text-xs leading-relaxed text-[#A1A1AA]">
+            <FloralRangoliDivider className="my-4" />
+
+            <p className="text-xs leading-relaxed text-[#5C473D]">
               Thank you for dining at Classic Foods. Ask a staff member to reopen{" "}
               {session.tableLabel} if you wish to order more.
             </p>
@@ -315,7 +345,7 @@ export function BillTab({ data, onRequestBill }: Props) {
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="flex min-h-11 items-center gap-1.5 rounded-full border border-white/12 bg-[#18181B] px-4 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25"
+                className="flex min-h-11 items-center gap-1.5 rounded-full border border-[#5C151B]/25 bg-[#F4EAD5] px-4 text-xs font-semibold text-[#5C151B] transition hover:bg-[#EADBC0]"
               >
                 <Printer className="h-4 w-4" aria-hidden="true" />
                 <span>Print receipt</span>
@@ -323,22 +353,24 @@ export function BillTab({ data, onRequestBill }: Props) {
               <button
                 type="button"
                 onClick={downloadReceiptText}
-                className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FAFAFA] px-4 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
+                className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#1E3F2D] px-4 text-xs font-semibold text-[#FBF6EA] transition hover:bg-[#152E20]"
               >
-                <Download className="h-4 w-4" aria-hidden="true" />
+                <Download className="h-4 w-4 text-[#DFA944]" aria-hidden="true" />
                 <span>Download receipt</span>
               </button>
             </div>
           </section>
         ) : (
-          <section className="polar-card space-y-4 rounded-2xl p-5 no-print">
+          <section className="heritage-card space-y-4 rounded-2xl p-5 no-print">
             <div className="flex items-start gap-3">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-[#18181B] text-[#FAFAFA]">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#5C151B] text-[#DFA944]">
                 <Store className="h-4 w-4" aria-hidden="true" />
               </span>
               <div>
-                <h3 className="text-base font-semibold text-[#FAFAFA]">Pay at Billing Counter</h3>
-                <p className="mt-0.5 text-xs leading-relaxed text-[#A1A1AA]">
+                <h3 className="font-editorial text-base font-bold text-[#211613]">
+                  Pay at Billing Counter
+                </h3>
+                <p className="mt-0.5 text-xs leading-relaxed text-[#5C473D]">
                   Settle at the Classic Foods counter by cash, card, or counter UPI (GPay, PhonePe,
                   Paytm) after dining.
                 </p>
@@ -350,9 +382,9 @@ export function BillTab({ data, onRequestBill }: Props) {
                 type="button"
                 disabled={busyMode !== null || session.status === "closed"}
                 onClick={() => void triggerBillRequest("printed")}
-                className="flex min-h-11 items-center gap-1.5 rounded-full border border-white/12 bg-[#18181B] px-4 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25 disabled:opacity-50"
+                className="flex min-h-11 items-center gap-1.5 rounded-full border border-[#5C151B]/25 bg-[#F4EAD5] px-4 text-xs font-semibold text-[#5C151B] transition hover:bg-[#EADBC0] disabled:opacity-50"
               >
-                <Printer className="h-4 w-4 text-[#A1A1AA]" aria-hidden="true" />
+                <Printer className="h-4 w-4" aria-hidden="true" />
                 <span>{busyMode === "printed" ? "Sending..." : "Request printed bill"}</span>
               </button>
 
@@ -360,9 +392,9 @@ export function BillTab({ data, onRequestBill }: Props) {
                 type="button"
                 disabled={busyMode !== null || session.status !== "open"}
                 onClick={() => void triggerBillRequest("final")}
-                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#FAFAFA] px-5 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
+                className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full bg-[#5C151B] px-5 text-sm font-semibold text-[#FBF6EA] shadow-md transition hover:bg-[#3F0D12] disabled:opacity-50"
               >
-                <Receipt className="h-4 w-4" aria-hidden="true" />
+                <Receipt className="h-4 w-4 text-[#DFA944]" aria-hidden="true" />
                 <span>
                   {session.status === "final_bill_requested"
                     ? "Final bill requested"
