@@ -90,8 +90,8 @@ export function MenuTab({
 
   return (
     <div className="pb-6">
-      {/* Sticky Polar Search & Filter Dock */}
-      <div className="sticky top-[56px] z-20 -mx-4 border-b border-white/[0.08] bg-[#09090B]/92 px-4 pb-2.5 pt-2.5 backdrop-blur-md sm:mx-0 sm:rounded-b-2xl sm:px-0">
+      {/* Sticky Monochrome Search & Filter Dock */}
+      <div className="sticky top-[56px] z-20 -mx-4 border-b border-white/[0.08] bg-[#09090B]/92 px-4 pb-2.5 pt-2.5 backdrop-blur-md sm:mx-0 sm:px-0">
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
             <Search
@@ -104,7 +104,7 @@ export function MenuTab({
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search dishes..."
               aria-label="Search menu dishes"
-              className="min-h-11 w-full rounded-xl border border-white/10 bg-[#121216] pl-10 pr-9 text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:border-[#E5A93C] focus:outline-none"
+              className="min-h-11 w-full rounded-xl border border-white/10 bg-[#111113] pl-10 pr-9 text-sm text-[#FAFAFA] placeholder:text-[#71717A] focus:border-white/35 focus:outline-none"
             />
             {search && (
               <button
@@ -122,10 +122,10 @@ export function MenuTab({
             type="button"
             onClick={() => setJumpOpen(true)}
             aria-label="Jump to menu category"
-            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#121216] px-3.5 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/20"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#111113] px-3.5 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25"
           >
             <span>Sections</span>
-            <ChevronDown className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
+            <ChevronDown className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
           </button>
         </div>
 
@@ -148,7 +148,7 @@ export function MenuTab({
                 className={`min-h-8 shrink-0 rounded-full px-3 text-xs font-semibold transition ${
                   active
                     ? "bg-[#FAFAFA] text-[#09090B]"
-                    : "border border-white/[0.08] bg-[#121216] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    : "border border-white/[0.08] bg-[#111113] text-[#A1A1AA] hover:text-[#FAFAFA]"
                 }`}
               >
                 {chip.label}
@@ -171,7 +171,7 @@ export function MenuTab({
                 onClick={() => scrollToCategory(category.id)}
                 className={`min-h-8 shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium transition ${
                   active
-                    ? "bg-[#E5A93C]/15 text-[#E5A93C] ring-1 ring-[#E5A93C]/40"
+                    ? "bg-white/12 text-[#FAFAFA] ring-1 ring-white/25"
                     : "text-[#A1A1AA] hover:bg-white/[0.04] hover:text-[#FAFAFA]"
                 }`}
               >
@@ -183,14 +183,14 @@ export function MenuTab({
       </div>
 
       {/* Provenance Caption */}
-      <div className="mt-3.5 rounded-xl border border-white/[0.06] bg-[#111115] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#A1A1AA]">
-        <span className="font-semibold text-[#22C55E]">Pure Veg</span>
+      <div className="mt-3.5 rounded-xl border border-white/[0.06] bg-[#111113] px-3.5 py-2.5 text-[11px] leading-relaxed text-[#A1A1AA]">
+        <span className="font-semibold text-[#FAFAFA]">Pure Veg</span>
         <span className="mx-1.5 text-white/20">·</span>
         <span>{priceDisclaimer}</span>
       </div>
 
       {isLocked && (
-        <div className="mt-2.5 rounded-xl border border-[#E06D53]/30 bg-[#E06D53]/10 px-3.5 py-2.5 text-xs font-medium text-[#FCA5A5]">
+        <div className="mt-2.5 rounded-xl border border-white/20 bg-[#18181B] px-3.5 py-2.5 text-xs font-medium text-[#FAFAFA]">
           Your table bill is settled. Ask staff to reopen the table to add more dishes.
         </div>
       )}
@@ -208,7 +208,7 @@ export function MenuTab({
               setSearch("");
               setFilterMode("all");
             }}
-            className="mt-4 min-h-11 rounded-full bg-[#E5A93C] px-5 text-xs font-semibold text-[#09090B]"
+            className="mt-4 min-h-11 rounded-full bg-[#FAFAFA] px-5 text-xs font-semibold text-[#09090B]"
           >
             Show full menu
           </button>
@@ -224,10 +224,10 @@ export function MenuTab({
               aria-labelledby={`cat-heading-${category.id}`}
               className="polar-card overflow-hidden rounded-2xl"
             >
-              <div className="border-b border-white/[0.07] bg-[#141419] px-4 py-3.5">
+              <div className="border-b border-white/[0.07] bg-[#141417] px-4 py-3.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-mono text-[11px] font-semibold text-[#E5A93C]">
+                    <span className="font-mono text-[11px] font-semibold text-[#71717A]">
                       {String(catIndex + 1).padStart(2, "0")}
                     </span>
                     <h2
@@ -259,7 +259,7 @@ export function MenuTab({
                   return (
                     <li
                       key={item.id}
-                      className="bg-[#111115] px-4 py-3.5 transition hover:bg-[#16161C]"
+                      className="bg-[#111113] px-4 py-3.5 transition hover:bg-[#16161A]"
                     >
                       <div className="flex items-center justify-between gap-3">
                         <button
@@ -294,8 +294,8 @@ export function MenuTab({
                             <span
                               className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
                                 item.priceSource === "swiggy_indexed"
-                                  ? "bg-[#22C55E]/10 text-[#4ADE80]"
-                                  : "bg-white/[0.04] text-[#71717A]"
+                                  ? "border border-white/12 bg-white/[0.06] text-[#D4D4D8]"
+                                  : "bg-white/[0.03] text-[#71717A]"
                               }`}
                             >
                               {item.priceSource === "swiggy_indexed"
@@ -303,12 +303,12 @@ export function MenuTab({
                                 : "Indicative"}
                             </span>
                             {hasVariants && (
-                              <span className="text-[11px] font-medium text-[#E5A93C]">
+                              <span className="text-[11px] font-medium text-[#A1A1AA]">
                                 · {item.variants.length} portions
                               </span>
                             )}
                             {!item.isAvailable && (
-                              <span className="text-[11px] font-semibold text-[#E06D53]">
+                              <span className="text-[11px] font-semibold text-[#71717A]">
                                 · Unavailable
                               </span>
                             )}
@@ -327,14 +327,14 @@ export function MenuTab({
                               onClick={() => onSelectDish(item)}
                               className={`min-h-10 rounded-full px-3.5 py-2 text-xs font-semibold transition disabled:opacity-40 ${
                                 inCartQty > 0
-                                  ? "bg-[#E5A93C] text-[#09090B]"
-                                  : "border border-white/15 bg-[#18181E] text-[#FAFAFA] hover:border-[#E5A93C]/60 hover:text-[#E5A93C]"
+                                  ? "bg-[#FAFAFA] text-[#09090B]"
+                                  : "border border-white/15 bg-[#18181B] text-[#FAFAFA] hover:border-white/35"
                               }`}
                             >
                               {inCartQty > 0 ? `In cart (${inCartQty})` : "Select size"}
                             </button>
                           ) : inCartQty > 0 ? (
-                            <div className="inline-flex items-center rounded-full bg-[#E5A93C] text-[#09090B] shadow-sm">
+                            <div className="inline-flex items-center rounded-full bg-[#FAFAFA] text-[#09090B]">
                               <button
                                 type="button"
                                 disabled={isLocked || busyId === item.id}
@@ -363,7 +363,7 @@ export function MenuTab({
                               disabled={isLocked || busyId === item.id}
                               onClick={() => void handleStep(item, 1)}
                               aria-label={`Add ${item.displayName}`}
-                              className="flex min-h-10 min-w-[74px] items-center justify-center gap-1 rounded-full border border-[#E5A93C]/35 bg-[#E5A93C]/10 px-3.5 py-2 text-xs font-semibold text-[#E5A93C] transition hover:bg-[#E5A93C] hover:text-[#09090B] disabled:opacity-40"
+                              className="flex min-h-10 min-w-[74px] items-center justify-center gap-1 rounded-full border border-white/15 bg-[#18181B] px-3.5 py-2 text-xs font-semibold text-[#FAFAFA] transition hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:opacity-40"
                             >
                               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                               <span>Add</span>
@@ -383,8 +383,8 @@ export function MenuTab({
       {/* Category Jump Sheet */}
       <Dialog.Root open={jumpOpen} onOpenChange={setJumpOpen}>
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs" />
-          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[75dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#121216] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/75 backdrop-blur-xs" />
+          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[75dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#111113] p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
             <div className="flex items-center justify-between border-b border-white/[0.08] pb-3.5">
               <Dialog.Title className="text-lg font-semibold text-[#FAFAFA]">
                 Menu Sections
@@ -393,7 +393,7 @@ export function MenuTab({
                 <button
                   type="button"
                   aria-label="Close sections"
-                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#18181E] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-white/10 bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -405,7 +405,7 @@ export function MenuTab({
                   <button
                     type="button"
                     onClick={() => scrollToCategory(category.id)}
-                    className="flex min-h-12 w-full items-center justify-between py-2.5 text-left text-sm font-medium text-[#FAFAFA] transition hover:text-[#E5A93C]"
+                    className="flex min-h-12 w-full items-center justify-between py-2.5 text-left text-sm font-medium text-[#FAFAFA] transition hover:text-[#D4D4D8]"
                   >
                     <span className="flex items-center gap-2.5">
                       <span className="font-mono text-[11px] text-[#71717A]">

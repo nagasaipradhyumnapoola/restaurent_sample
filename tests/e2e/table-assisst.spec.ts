@@ -27,7 +27,9 @@ test.describe("Table Assiisst — Classic Foods Mobile & End-to-End Pilot", () =
     await page.setViewportSize({ width: 1280, height: 820 });
 
     await page.goto("/");
-    await expect(page.getByText(/Scan in, dine together/i)).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Classic Foods" })).toBeVisible();
+    await expect(page.getByText("Customer Table QR Links")).toBeVisible();
+    await expect(page.getByRole("link", { name: /Open Staff Panel/i })).toBeVisible();
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
     ).toBe(false);

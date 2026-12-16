@@ -66,15 +66,15 @@ export function CartSheet({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl border border-white/10 bg-[#121216] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/75 backdrop-blur-xs" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col rounded-t-3xl border border-white/10 bg-[#111113] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
           <div className="flex items-center justify-between border-b border-white/[0.08] px-6 py-4">
             <div>
               <Dialog.Title className="text-xl font-semibold text-[#FAFAFA]">
                 Shared Table Cart
               </Dialog.Title>
               <Dialog.Description className="mt-1 flex items-center gap-1.5 font-mono text-xs text-[#A1A1AA]">
-                <Users className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
+                <Users className="h-3.5 w-3.5 text-[#D4D4D8]" aria-hidden="true" />
                 <span>
                   {session.tableLabel} · {session.activeMembersCount}{" "}
                   {session.activeMembersCount === 1 ? "device" : "devices"} connected
@@ -85,7 +85,7 @@ export function CartSheet({
               <button
                 type="button"
                 aria-label="Close shared cart"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#18181E] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -114,7 +114,7 @@ export function CartSheet({
                           {formatRupees(ci.unitPricePaise)} each · Added by {ci.addedByLabel}
                         </p>
                         {!ci.isAvailable && (
-                          <p className="mt-1 text-xs font-semibold text-[#E06D53]">
+                          <p className="mt-1 text-xs font-semibold text-[#D4D4D8]">
                             Unavailable — remove to send order
                           </p>
                         )}
@@ -126,7 +126,7 @@ export function CartSheet({
                               value={noteDraft}
                               onChange={(e) => setNoteDraft(e.target.value)}
                               placeholder="Preparation instruction"
-                              className="min-h-9 flex-1 rounded-lg border border-white/10 bg-[#09090B] px-2.5 text-xs text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
+                              className="min-h-9 flex-1 rounded-lg border border-white/10 bg-[#09090B] px-2.5 text-xs text-[#FAFAFA] focus:border-white/35 focus:outline-none"
                             />
                             <button
                               type="button"
@@ -140,7 +140,7 @@ export function CartSheet({
                                 });
                                 setEditingNoteId(null);
                               }}
-                              className="min-h-9 rounded-lg bg-[#E5A93C] px-3 text-xs font-semibold text-[#09090B]"
+                              className="min-h-9 rounded-lg bg-[#FAFAFA] px-3 text-xs font-semibold text-[#09090B]"
                             >
                               Save
                             </button>
@@ -158,7 +158,7 @@ export function CartSheet({
                                 setEditingNoteId(ci.id);
                                 setNoteDraft(ci.specialInstructions);
                               }}
-                              className="text-xs font-medium text-[#E5A93C] hover:underline"
+                              className="text-xs font-medium text-[#D4D4D8] hover:text-[#FAFAFA] hover:underline"
                             >
                               {ci.specialInstructions ? "Edit note" : "+ Add note"}
                             </button>
@@ -167,7 +167,7 @@ export function CartSheet({
                       </div>
 
                       <div className="flex flex-col items-end gap-1.5">
-                        <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181E]">
+                        <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181B]">
                           <button
                             type="button"
                             aria-label={`Decrease ${ci.displayName}`}
@@ -231,7 +231,7 @@ export function CartSheet({
                 </div>
                 <div className="flex justify-between border-t border-white/[0.08] pt-2.5 text-base font-semibold text-[#FAFAFA]">
                   <span>Estimated round total</span>
-                  <span className="tabular-nums text-[#E5A93C]">{formatRupees(estimatedTotal)}</span>
+                  <span className="tabular-nums">{formatRupees(estimatedTotal)}</span>
                 </div>
               </div>
             )}
@@ -247,22 +247,22 @@ export function CartSheet({
             {submitError && (
               <div
                 role="alert"
-                className="mt-3 flex items-start gap-2 rounded-xl border border-[#E06D53]/30 bg-[#E06D53]/10 p-3 text-xs text-[#FCA5A5]"
+                className="mt-3 flex items-start gap-2 rounded-xl border border-white/20 bg-[#18181B] p-3 text-xs text-[#FAFAFA]"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E06D53]" aria-hidden="true" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
                 <span>{submitError}</span>
               </div>
             )}
           </div>
 
           {cart.items.length > 0 && (
-            <div className="flex items-center gap-3 border-t border-white/[0.08] bg-[#121216] px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+            <div className="flex items-center gap-3 border-t border-white/[0.08] bg-[#111113] px-6 py-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 disabled={submitting}
                 onClick={() => void onClearCart()}
                 aria-label="Clear table cart"
-                className="min-h-12 rounded-full border border-white/10 px-4 text-xs font-semibold text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
+                className="min-h-12 rounded-full border border-white/12 px-4 text-xs font-semibold text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
               >
                 Clear
               </button>
@@ -271,7 +271,7 @@ export function CartSheet({
                 type="button"
                 disabled={submitting || hasUnavailable || isLocked}
                 onClick={() => void handleSubmit()}
-                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#E5A93C] px-6 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E] disabled:opacity-50"
+                className="flex min-h-12 flex-1 items-center justify-center gap-2 rounded-full bg-[#FAFAFA] px-6 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
               >
                 {restaurant.settings.orderApprovalRequired ? (
                   <Send className="h-4 w-4" aria-hidden="true" />

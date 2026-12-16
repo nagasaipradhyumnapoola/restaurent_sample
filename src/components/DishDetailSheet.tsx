@@ -19,11 +19,11 @@ interface Props {
   disabled?: boolean;
 }
 
-const INDIAN_PREP_CHIPS = [
+const PREP_CHIPS = [
   "Less spicy",
   "No onion / garlic",
   "Extra crispy",
-  "Serve piping hot",
+  "Serve hot",
 ];
 
 export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: Props) {
@@ -80,8 +80,8 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#121216] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/75 backdrop-blur-xs" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#111113] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
@@ -103,7 +103,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               <button
                 type="button"
                 aria-label="Close dish details"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#18181E] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -123,7 +123,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
                       key={variant.id}
                       className={`flex min-h-12 cursor-pointer items-center justify-between rounded-xl border px-3.5 py-3 transition ${
                         selected
-                          ? "border-[#E5A93C] bg-[#E5A93C]/10"
+                          ? "border-white/45 bg-white/[0.08]"
                           : "border-white/[0.08] bg-[#09090B] hover:border-white/20"
                       } ${!variant.isAvailable ? "opacity-50" : ""}`}
                     >
@@ -134,7 +134,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
                           checked={selected}
                           disabled={!variant.isAvailable}
                           onChange={() => setSelectedVariantId(variant.id)}
-                          className="h-4 w-4 accent-[#E5A93C]"
+                          className="h-4 w-4 accent-white"
                         />
                         <span className="text-sm font-semibold text-[#FAFAFA]">
                           {variant.name}
@@ -160,7 +160,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
             </label>
 
             <div className="mt-2 flex flex-wrap gap-1.5">
-              {INDIAN_PREP_CHIPS.map((chip) => {
+              {PREP_CHIPS.map((chip) => {
                 const active = instructions.toLowerCase().includes(chip.toLowerCase());
                 return (
                   <button
@@ -169,8 +169,8 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
                     onClick={() => toggleChip(chip)}
                     className={`min-h-8 rounded-full border px-3 text-[11px] font-medium transition ${
                       active
-                        ? "border-[#E5A93C] bg-[#E5A93C]/15 text-[#E5A93C]"
-                        : "border-white/10 bg-[#18181E] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                        ? "border-white/45 bg-[#FAFAFA] text-[#09090B]"
+                        : "border-white/10 bg-[#18181B] text-[#A1A1AA] hover:text-[#FAFAFA]"
                     }`}
                   >
                     {chip}
@@ -186,7 +186,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               placeholder="e.g. Less spicy, serve hot"
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              className="mt-2.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-[#E5A93C] focus:outline-none"
+              className="mt-2.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-white/35 focus:outline-none"
             />
             <p className="mt-1.5 text-[11px] text-[#71717A]">
               Subject to kitchen feasibility upon staff approval.
@@ -194,7 +194,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
           </div>
 
           <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
-            <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181E]">
+            <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181B]">
               <button
                 type="button"
                 aria-label="Decrease quantity"
@@ -220,7 +220,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               type="button"
               disabled={disabled || saving || !item.isAvailable}
               onClick={() => void handleConfirm()}
-              className="min-h-12 flex-1 rounded-full bg-[#E5A93C] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E] disabled:opacity-50"
+              className="min-h-12 flex-1 rounded-full bg-[#FAFAFA] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
             >
               {saving
                 ? "Adding..."

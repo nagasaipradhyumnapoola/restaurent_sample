@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlertTriangle, Clock, RefreshCw } from "lucide-react";
 import { CustomerEntryClient } from "@/components/CustomerEntryClient";
 import { DiningWorkspace } from "@/components/DiningWorkspace";
-import { KolamDivider, VegMark } from "@/components/VegMark";
+import { VegMark } from "@/components/VegMark";
 import type { CustomerSessionData } from "@/types/dining";
 
 type TableLookupState =
@@ -74,12 +74,11 @@ export function TableShellClient({
   if (view.state === "loading") {
     return (
       <main className="relative flex min-h-dvh items-center justify-center bg-[#09090B] px-4 py-8">
-        <div className="polar-glow pointer-events-none fixed inset-x-0 top-0 h-80" />
-        <div className="polar-card relative w-full max-w-md rounded-3xl p-8 text-center">
-          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#18181E]">
+        <div className="polar-card w-full max-w-md rounded-2xl p-8 text-center">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl border border-white/10 bg-[#18181B]">
             <VegMark className="h-4 w-4" />
           </div>
-          <p className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#22C55E]">
+          <p className="mt-4 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D4D4D8]">
             Pure Vegetarian
           </p>
           <p className="mt-2 text-sm text-[#A1A1AA]">Opening your table menu…</p>
@@ -91,15 +90,15 @@ export function TableShellClient({
   if (view.state === "error") {
     return (
       <main className="relative flex min-h-dvh items-center justify-center bg-[#09090B] px-4 py-8">
-        <div className="polar-card w-full max-w-md rounded-3xl p-8 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#E06D53]/30 bg-[#E06D53]/10">
-            <AlertTriangle className="h-5 w-5 text-[#E06D53]" aria-hidden="true" />
+        <div className="polar-card w-full max-w-md rounded-2xl p-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#18181B]">
+            <AlertTriangle className="h-5 w-5 text-[#FAFAFA]" aria-hidden="true" />
           </div>
           <p className="mt-4 text-sm text-[#A1A1AA]">{view.message}</p>
           <button
             type="button"
             onClick={() => void loadTable()}
-            className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#E5A93C] px-6 py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
+            className="mt-6 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#FAFAFA] px-6 py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Retry</span>
@@ -112,9 +111,9 @@ export function TableShellClient({
   if (view.state === "invalid_qr") {
     return (
       <main className="relative flex min-h-dvh items-center justify-center bg-[#09090B] px-4 py-8">
-        <div className="polar-card w-full max-w-md rounded-3xl p-8 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-[#E06D53]/30 bg-[#E06D53]/10">
-            <AlertTriangle className="h-5 w-5 text-[#E06D53]" aria-hidden="true" />
+        <div className="polar-card w-full max-w-md rounded-2xl p-8 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/15 bg-[#18181B]">
+            <AlertTriangle className="h-5 w-5 text-[#FAFAFA]" aria-hidden="true" />
           </div>
           <h1 className="mt-5 text-2xl font-semibold tracking-tight text-[#FAFAFA]">
             Table QR Not Recognised
@@ -125,9 +124,9 @@ export function TableShellClient({
           </p>
           <Link
             href="/"
-            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full border border-white/12 bg-[#18181E] px-5 text-sm font-semibold text-[#FAFAFA] transition hover:border-white/25"
+            className="mt-6 inline-flex min-h-11 items-center justify-center rounded-full border border-white/12 bg-[#18181B] px-5 text-sm font-semibold text-[#FAFAFA] transition hover:border-white/25"
           >
-            Back to pilot overview
+            Back to overview
           </Link>
         </div>
       </main>
@@ -138,14 +137,13 @@ export function TableShellClient({
     const { restaurant, tableLabel } = view;
     return (
       <main className="relative flex min-h-dvh items-center justify-center bg-[#09090B] px-4 py-8">
-        <div className="polar-glow pointer-events-none fixed inset-x-0 top-0 h-80" />
-        <div className="polar-card relative w-full max-w-md rounded-3xl p-6 sm:p-8">
+        <div className="polar-card w-full max-w-md rounded-2xl p-6 sm:p-8">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-[0.14em]">
-            <span className="inline-flex items-center gap-1.5 text-[#22C55E]">
+            <span className="inline-flex items-center gap-1.5 text-[#D4D4D8]">
               <VegMark className="h-3.5 w-3.5" />
               Pure Vegetarian
             </span>
-            <span className="rounded-full border border-[#E5A93C]/30 bg-[#E5A93C]/10 px-2.5 py-0.5 font-mono text-[#E5A93C]">
+            <span className="rounded-full border border-white/15 bg-[#18181B] px-2.5 py-0.5 font-mono text-[#FAFAFA]">
               {tableLabel}
             </span>
           </div>
@@ -157,12 +155,10 @@ export function TableShellClient({
             {restaurant.branch.addressLine}, {restaurant.branch.city}
           </p>
 
-          <KolamDivider className="my-5" />
-
-          <div className="polar-inset rounded-2xl p-4">
+          <div className="polar-inset mt-6 rounded-xl p-4">
             <div className="flex items-start gap-3">
-              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5A93C]/25 bg-[#E5A93C]/10">
-                <Clock className="h-4 w-4 text-[#E5A93C]" aria-hidden="true" />
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-[#18181B]">
+                <Clock className="h-4 w-4 text-[#FAFAFA]" aria-hidden="true" />
               </div>
               <div>
                 <h2 className="text-sm font-semibold text-[#FAFAFA]">
@@ -180,7 +176,7 @@ export function TableShellClient({
           <button
             type="button"
             onClick={() => void loadTable()}
-            className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#E5A93C] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
+            className="mt-6 flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#FAFAFA] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
           >
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
             <span>Check again</span>

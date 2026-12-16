@@ -93,7 +93,7 @@ function RequestStatusLabel({
 }) {
   if (status === "requested") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FCD34D]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4D4D8]">
         <Clock className="h-3.5 w-3.5" aria-hidden="true" />
         <span>{isEscalated ? "Sent · Escalated to staff" : "Sent · Waiting for staff"}</span>
       </span>
@@ -101,7 +101,7 @@ function RequestStatusLabel({
   }
   if (status === "acknowledged") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4ADE80]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FAFAFA]">
         <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Acknowledged{acknowledgedByName ? ` by ${acknowledgedByName}` : ""}</span>
       </span>
@@ -109,7 +109,7 @@ function RequestStatusLabel({
   }
   if (status === "in_progress") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#E5A93C]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FAFAFA]">
         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
         <span>On the way</span>
       </span>
@@ -117,14 +117,14 @@ function RequestStatusLabel({
   }
   if (status === "completed") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4ADE80]">
+      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4D4D8]">
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
         <span>Completed</span>
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A1A1AA]">
+    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#71717A]">
       <XCircle className="h-3.5 w-3.5" aria-hidden="true" />
       <span>Withdrawn</span>
     </span>
@@ -139,7 +139,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   billing: "Bill Assistance",
 };
 
-const INDIAN_QUICK_NOTES = [
+const QUICK_NOTES = [
   "Hot drinking water",
   "Extra sambar & chutney",
   "Saunf & mishri",
@@ -247,26 +247,22 @@ export function AssistanceTab({
       {feedback && (
         <div
           role={feedback.type === "err" ? "alert" : "status"}
-          className={`flex items-start gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium ${
-            feedback.type === "err"
-              ? "border-[#E06D53]/30 bg-[#E06D53]/10 text-[#FCA5A5]"
-              : "border-[#22C55E]/30 bg-[#22C55E]/10 text-[#86EFAC]"
-          }`}
+          className="flex items-start gap-2 rounded-xl border border-white/15 bg-[#18181B] px-3.5 py-2.5 text-xs font-medium text-[#FAFAFA]"
         >
           {feedback.type === "err" ? (
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E06D53]" aria-hidden="true" />
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#A1A1AA]" aria-hidden="true" />
           ) : (
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#22C55E]" aria-hidden="true" />
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#FAFAFA]" aria-hidden="true" />
           )}
           <span>{feedback.text}</span>
         </div>
       )}
 
-      {/* Symmetrical Priority Quick Actions Bento Grid */}
+      {/* Symmetrical Priority Quick Actions */}
       <section aria-labelledby="priority-assist-heading">
         <h3
           id="priority-assist-heading"
-          className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E5A93C]"
+          className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]"
         >
           Most Requested
         </h3>
@@ -280,7 +276,7 @@ export function AssistanceTab({
                 className="polar-card flex flex-col justify-between gap-3 rounded-2xl p-3.5 sm:p-4"
               >
                 <div className="flex items-start gap-2.5">
-                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#E5A93C]/25 bg-[#E5A93C]/10 text-[#E5A93C]">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-[#18181B] text-[#FAFAFA]">
                     <AssistIcon name={item.iconName} className="h-4 w-4" />
                   </span>
                   <span className="pt-0.5 text-sm font-semibold leading-snug text-[#FAFAFA]">
@@ -290,7 +286,7 @@ export function AssistanceTab({
 
                 {item.supportsQuantity ? (
                   <div className="flex flex-col gap-2">
-                    <div className="flex w-full items-center justify-between rounded-full border border-white/10 bg-[#18181E] px-1">
+                    <div className="flex w-full items-center justify-between rounded-full border border-white/10 bg-[#18181B] px-1">
                       <button
                         type="button"
                         aria-label={`Decrease ${item.label} quantity`}
@@ -315,7 +311,7 @@ export function AssistanceTab({
                       type="button"
                       disabled={busy}
                       onClick={() => void sendQuick(item)}
-                      className="flex min-h-9 w-full items-center justify-center rounded-full bg-[#E5A93C] px-3 py-1.5 text-xs font-semibold text-[#09090B] transition hover:bg-[#F0B94E] disabled:opacity-50"
+                      className="flex min-h-9 w-full items-center justify-center rounded-full bg-[#FAFAFA] px-3 py-1.5 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
                     >
                       {busy ? "..." : "Request"}
                     </button>
@@ -325,7 +321,7 @@ export function AssistanceTab({
                     type="button"
                     disabled={busy}
                     onClick={() => void sendQuick(item)}
-                    className="flex min-h-9 w-full items-center justify-center rounded-full border border-[#E5A93C]/35 bg-[#E5A93C]/12 px-3 py-1.5 text-xs font-semibold text-[#E5A93C] transition hover:bg-[#E5A93C] hover:text-[#09090B] disabled:opacity-50"
+                    className="flex min-h-9 w-full items-center justify-center rounded-full border border-white/15 bg-[#18181B] px-3 py-1.5 text-xs font-semibold text-[#FAFAFA] transition hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:opacity-50"
                   >
                     {busy ? "..." : "Request"}
                   </button>
@@ -341,7 +337,7 @@ export function AssistanceTab({
         <section aria-labelledby="active-requests-heading" className="space-y-2.5">
           <h3
             id="active-requests-heading"
-            className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#E5A93C]"
+            className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]"
           >
             Active Requests ({activeRequests.length})
           </h3>
@@ -368,7 +364,7 @@ export function AssistanceTab({
                   <button
                     type="button"
                     onClick={() => void onWithdrawRequest(req.id)}
-                    className="min-h-9 shrink-0 rounded-full border border-white/10 bg-[#18181E] px-3 text-xs font-medium text-[#A1A1AA] transition hover:border-[#E06D53]/40 hover:text-[#FCA5A5]"
+                    className="min-h-9 shrink-0 rounded-full border border-white/12 bg-[#18181B] px-3 text-xs font-medium text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
                   >
                     Withdraw
                   </button>
@@ -381,12 +377,12 @@ export function AssistanceTab({
 
       {/* Full Categorized Catalogue */}
       <section className="space-y-5">
-        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#A1A1AA]">
+        <h3 className="font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#71717A]">
           All Table Services
         </h3>
         {categorized.map((group) => (
           <div key={group.key} className="polar-card overflow-hidden rounded-2xl">
-            <div className="border-b border-white/[0.07] bg-[#141419] px-4 py-3">
+            <div className="border-b border-white/[0.07] bg-[#141417] px-4 py-3">
               <h4 className="text-sm font-semibold text-[#FAFAFA]">{group.title}</h4>
             </div>
             <ul className="divide-y divide-white/[0.06]">
@@ -407,7 +403,7 @@ export function AssistanceTab({
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       {item.supportsQuantity && (
-                        <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181E]">
+                        <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181B]">
                           <button
                             type="button"
                             aria-label={`Decrease ${item.label}`}
@@ -433,7 +429,7 @@ export function AssistanceTab({
                         type="button"
                         disabled={busy}
                         onClick={() => void sendQuick(item)}
-                        className="min-h-9 rounded-full border border-[#E5A93C]/35 bg-[#E5A93C]/10 px-3.5 py-1.5 text-xs font-semibold text-[#E5A93C] transition hover:bg-[#E5A93C] hover:text-[#09090B] disabled:opacity-50"
+                        className="min-h-9 rounded-full border border-white/15 bg-[#18181B] px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition hover:bg-[#FAFAFA] hover:text-[#09090B] disabled:opacity-50"
                       >
                         {busy ? "..." : "Request"}
                       </button>
@@ -452,12 +448,12 @@ export function AssistanceTab({
         <p className="mt-0.5 text-xs text-[#A1A1AA]">Send a brief note to our floor team.</p>
 
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {INDIAN_QUICK_NOTES.map((preset) => (
+          {QUICK_NOTES.map((preset) => (
             <button
               key={preset}
               type="button"
               onClick={() => setCustomNote(preset)}
-              className="min-h-8 rounded-full border border-white/10 bg-[#18181E] px-3 text-[11px] font-medium text-[#A1A1AA] transition hover:border-[#E5A93C]/40 hover:text-[#FAFAFA]"
+              className="min-h-8 rounded-full border border-white/10 bg-[#18181B] px-3 text-[11px] font-medium text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
             >
               {preset}
             </button>
@@ -472,12 +468,12 @@ export function AssistanceTab({
             onChange={(e) => setCustomNote(e.target.value)}
             placeholder="e.g. Baby spoon, extra tissue box..."
             aria-label="Custom assistance request"
-            className="min-h-11 flex-1 rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-[#E5A93C] focus:outline-none"
+            className="min-h-11 flex-1 rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-white/35 focus:outline-none"
           />
           <button
             type="submit"
             disabled={busyCode === "something_else"}
-            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#E5A93C] px-5 text-xs font-semibold text-[#09090B] transition hover:bg-[#F0B94E] disabled:opacity-50"
+            className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-[#FAFAFA] px-5 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
           >
             <Send className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Send</span>

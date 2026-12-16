@@ -11,7 +11,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Classic Foods — Table Assiisst",
   description:
-    "Table-side dining OS for Classic Foods, Dharga Road, Pallavaram, Chennai. Pure Vegetarian.",
+    "Digital dining and table assistance for Classic Foods, Dharga Road, Pallavaram, Chennai.",
 };
 
 export const viewport: Viewport = {
@@ -28,7 +28,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <body className="min-h-dvh bg-[#09090B] text-[#FAFAFA] antialiased selection:bg-[#E5A93C]/25 selection:text-[#FAFAFA]">
+      <body className="min-h-dvh bg-[#09090B] text-[#FAFAFA] antialiased selection:bg-white/20 selection:text-white">
         {children}
       </body>
     </html>

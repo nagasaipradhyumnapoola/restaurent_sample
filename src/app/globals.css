@@ -4,24 +4,17 @@
   --font-sans: "Manrope";
   --font-editorial: "Fraunces";
 
-  /* Polar-inspired obsidian surface architecture + warm Indian brass/saffron & cardamom accents */
   --bg-canvas: #09090b;
-  --bg-surface: #111115;
-  --bg-elevated: #18181e;
-  --bg-interactive: #202028;
+  --bg-surface: #111113;
+  --bg-elevated: #18181b;
+  --bg-interactive: #27272a;
 
   --ink-primary: #fafafa;
   --ink-secondary: #a1a1aa;
   --ink-muted: #71717a;
 
   --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.16);
-
-  --accent-saffron: #e5a93c;
-  --accent-saffron-hover: #f0b94e;
-  --accent-terracotta: #e06d53;
-  --accent-veg: #22c55e;
-  --accent-emerald: #10b981;
+  --border-strong: rgba(255, 255, 255, 0.18);
 }
 
 @layer base {
@@ -59,7 +52,7 @@
   }
 
   *:focus-visible {
-    outline: 2px solid var(--accent-saffron);
+    outline: 2px solid #ffffff;
     outline-offset: 2px;
   }
 }
@@ -73,7 +66,7 @@
   border: 1px solid var(--border-subtle);
   box-shadow:
     inset 0 1px 0 0 rgba(255, 255, 255, 0.04),
-    0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    0 10px 30px -12px rgba(0, 0, 0, 0.75);
 }
 
 .polar-inset {
@@ -83,9 +76,8 @@
 
 .polar-glow {
   background: radial-gradient(
-    65% 55% at 50% 0%,
-    rgba(229, 169, 60, 0.12) 0%,
-    rgba(224, 109, 83, 0.05) 42%,
+    60% 50% at 50% 0%,
+    rgba(255, 255, 255, 0.05) 0%,
     transparent 100%
   );
 }

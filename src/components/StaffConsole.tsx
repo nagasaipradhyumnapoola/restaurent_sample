@@ -20,7 +20,7 @@ import {
   ShieldCheck,
   Utensils,
 } from "lucide-react";
-import { formatRupees, KolamDivider, VegMark } from "@/components/VegMark";
+import { formatRupees, VegMark } from "@/components/VegMark";
 import { CANCELLATION_REASONS } from "@/lib/validation";
 
 interface StaffDashboardData {
@@ -155,30 +155,10 @@ interface QrCard {
 type StaffTab = "orders" | "assistance" | "cancellations" | "tables" | "qr" | "settings";
 
 const DEMO_ACCOUNTS = [
-  {
-    label: "Manager",
-    username: "manager",
-    password: "classic-manager-demo",
-    scope: "Approve rounds, cancellations, QR cards & settings",
-  },
-  {
-    label: "Billing",
-    username: "billing",
-    password: "classic-billing-demo",
-    scope: "Print invoices, finalise & settle UPI/Cash/Card",
-  },
-  {
-    label: "Kitchen",
-    username: "kitchen",
-    password: "classic-kitchen-demo",
-    scope: "Move accepted rounds through Prep & Ready",
-  },
-  {
-    label: "Waiter",
-    username: "waiter",
-    password: "classic-waiter-demo",
-    scope: "Serve ready dishes & handle table assistance",
-  },
+  { label: "Manager", username: "manager", password: "classic-manager-demo" },
+  { label: "Billing", username: "billing", password: "classic-billing-demo" },
+  { label: "Kitchen", username: "kitchen", password: "classic-kitchen-demo" },
+  { label: "Waiter", username: "waiter", password: "classic-waiter-demo" },
 ];
 
 export function StaffConsole({ initialTab }: { initialTab?: string }) {
@@ -321,155 +301,104 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
   if (!dashboard) {
     return (
       <main className="relative flex min-h-dvh items-center justify-center overflow-x-clip bg-[#09090B] px-4 py-8 sm:px-6">
-        <div className="polar-glow pointer-events-none fixed inset-x-0 top-0 h-96" />
+        <div className="polar-glow pointer-events-none fixed inset-x-0 top-0 h-80" />
 
-        <div className="relative w-full max-w-md lg:max-w-4xl">
-          <div className="grid items-stretch gap-6 lg:grid-cols-[1fr_1fr]">
-            {/* Laptop Operations Overview Panel */}
-            <aside className="polar-card hidden flex-col justify-between rounded-3xl p-8 lg:flex">
-              <div>
-                <div className="flex items-center justify-between text-xs font-semibold">
-                  <span className="inline-flex items-center gap-1.5 text-[#22C55E]">
-                    <VegMark className="h-3.5 w-3.5" />
-                    Pure Vegetarian
-                  </span>
-                  <span className="rounded-full border border-[#E5A93C]/30 bg-[#E5A93C]/10 px-2.5 py-0.5 font-mono text-[11px] text-[#E5A93C]">
-                    Staff OS
-                  </span>
-                </div>
+        <div className="polar-card relative w-full max-w-md rounded-2xl p-6 sm:p-8">
+          <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
+            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#D4D4D8]">
+              <VegMark className="h-3.5 w-3.5" />
+              Classic Foods
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-[#18181B] px-2.5 py-0.5 text-xs font-semibold text-[#A1A1AA]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#FAFAFA]" aria-hidden="true" />
+              Staff Access
+            </span>
+          </div>
 
-                <h2 className="font-editorial mt-7 text-3xl font-semibold tracking-tight text-[#FAFAFA]">
-                  Classic Foods Operations
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[#A1A1AA]">
-                  Real-time order approval, kitchen progression, floor assistance, and counter
-                  settlement across all 15 tables.
-                </p>
+          <h1 className="mt-5 text-2xl font-semibold tracking-tight text-[#FAFAFA]">
+            Staff Control Panel
+          </h1>
+          <p className="mt-1 text-xs text-[#A1A1AA]">
+            Role-based operational interface for Manager, Billing Counter, Kitchen, and Waiter
+            testing.
+          </p>
 
-                <KolamDivider className="my-6" />
-
-                <div className="space-y-3">
-                  {DEMO_ACCOUNTS.map((acc) => (
-                    <div
-                      key={acc.username}
-                      className="polar-inset flex items-center justify-between gap-3 rounded-xl px-4 py-3"
-                    >
-                      <div>
-                        <p className="text-sm font-semibold text-[#FAFAFA]">{acc.label}</p>
-                        <p className="text-xs text-[#71717A]">{acc.scope}</p>
-                      </div>
-                      <span className="font-mono text-[11px] text-[#E5A93C]">{acc.username}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <p className="mt-6 border-t border-white/[0.06] pt-4 font-mono text-[11px] text-[#71717A]">
-                No. 91, Dharga Road, Pallavaram, Chennai
-              </p>
-            </aside>
-
-            {/* Sign-In Card */}
-            <div className="polar-card flex flex-col justify-between rounded-3xl p-6 sm:p-8">
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#22C55E]">
-                    <VegMark className="h-3.5 w-3.5" />
-                    Classic Foods
-                  </span>
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-[#18181E] px-2.5 py-0.5 text-xs font-semibold text-[#A1A1AA]">
-                    <ShieldCheck className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
-                    Staff Access
-                  </span>
-                </div>
-
-                <h1 className="mt-4 text-2xl font-semibold tracking-tight text-[#FAFAFA]">
-                  Staff Control Panel
-                </h1>
-                <p className="mt-1 text-xs text-[#A1A1AA]">
-                  Role-based operational interface for Manager, Billing Counter, Kitchen, and Waiter
-                  testing.
-                </p>
-
-                <div className="mt-5">
-                  <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#A1A1AA]">
-                    Quick-fill demo role:
-                  </p>
-                  <div className="mt-2 grid grid-cols-2 gap-2">
-                    {DEMO_ACCOUNTS.map((acc) => (
-                      <button
-                        key={acc.username}
-                        type="button"
-                        onClick={() => {
-                          setUsername(acc.username);
-                          setPassword(acc.password);
-                          setAuthError(null);
-                        }}
-                        className={`min-h-10 rounded-xl border px-3 text-xs font-semibold transition ${
-                          username === acc.username
-                            ? "border-[#E5A93C] bg-[#E5A93C]/15 text-[#E5A93C]"
-                            : "border-white/10 bg-[#09090B] text-[#FAFAFA] hover:border-white/20"
-                        }`}
-                      >
-                        {acc.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <form className="mt-5 space-y-3.5" onSubmit={handleLogin}>
-                  <div>
-                    <label
-                      htmlFor="staff-user"
-                      className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
-                    >
-                      Staff Username
-                    </label>
-                    <input
-                      id="staff-user"
-                      type="text"
-                      value={username}
-                      onChange={(e) => setUsername(e.target.value)}
-                      className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="staff-pass"
-                      className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
-                    >
-                      Password
-                    </label>
-                    <input
-                      id="staff-pass"
-                      type="password"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
-                    />
-                  </div>
-
-                  {authError && (
-                    <p role="alert" className="text-xs font-semibold text-[#FCA5A5]">
-                      {authError}
-                    </p>
-                  )}
-
-                  <button
-                    type="submit"
-                    className="mt-1 min-h-12 w-full rounded-full bg-[#E5A93C] px-4 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
-                  >
-                    Sign in to Staff Panel
-                  </button>
-                </form>
-              </div>
-
-              <div className="mt-5 border-t border-white/[0.06] pt-4 text-center">
-                <Link href="/" className="text-xs font-semibold text-[#E5A93C] hover:underline">
-                  Back to Pilot Overview
-                </Link>
-              </div>
+          <div className="mt-5">
+            <p className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#71717A]">
+              Quick-fill demo role:
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.username}
+                  type="button"
+                  onClick={() => {
+                    setUsername(acc.username);
+                    setPassword(acc.password);
+                    setAuthError(null);
+                  }}
+                  className={`min-h-10 rounded-xl border px-3 text-xs font-semibold transition ${
+                    username === acc.username
+                      ? "border-white bg-[#FAFAFA] text-[#09090B]"
+                      : "border-white/10 bg-[#09090B] text-[#FAFAFA] hover:border-white/25"
+                  }`}
+                >
+                  {acc.label}
+                </button>
+              ))}
             </div>
+          </div>
+
+          <form className="mt-5 space-y-3.5" onSubmit={handleLogin}>
+            <div>
+              <label
+                htmlFor="staff-user"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+              >
+                Staff Username
+              </label>
+              <input
+                id="staff-user"
+                type="text"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:border-white/35 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="staff-pass"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
+              >
+                Password
+              </label>
+              <input
+                id="staff-pass"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-sm text-[#FAFAFA] focus:border-white/35 focus:outline-none"
+              />
+            </div>
+
+            {authError && (
+              <p role="alert" className="text-xs font-semibold text-[#FAFAFA]">
+                {authError}
+              </p>
+            )}
+
+            <button
+              type="submit"
+              className="mt-1 min-h-12 w-full rounded-full bg-[#FAFAFA] px-4 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
+            >
+              Sign in to Staff Panel
+            </button>
+          </form>
+
+          <div className="mt-5 border-t border-white/[0.06] pt-4 text-center">
+            <Link href="/" className="text-xs font-semibold text-[#A1A1AA] hover:text-[#FAFAFA] hover:underline">
+              Back to Pilot Overview
+            </Link>
           </div>
         </div>
       </main>
@@ -490,7 +419,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
 
   return (
     <div className="min-h-dvh bg-[#09090B] pb-14 text-[#FAFAFA]">
-      {/* Top Frosted Staff Header */}
+      {/* Top Frosted Monochrome Staff Header */}
       <header className="sticky top-0 z-30 border-b border-white/[0.08] bg-[#09090B]/92 backdrop-blur-md no-print">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="min-w-0">
@@ -503,7 +432,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
             <p className="mt-0.5 text-xs text-[#A1A1AA]">
               Signed in as <strong className="text-[#FAFAFA]">{dashboard.staff.displayName}</strong>{" "}
               · Role:{" "}
-              <span className="font-semibold text-[#E5A93C]">
+              <span className="font-semibold text-[#FAFAFA]">
                 {dashboard.staff.roleDisplayName}
               </span>
             </p>
@@ -513,15 +442,15 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
             <button
               type="button"
               onClick={() => void loadDashboard()}
-              className="flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-[#141418] px-3.5 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/20"
+              className="flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-[#18181B] px-3.5 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25"
             >
-              <RefreshCw className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
+              <RefreshCw className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
               <span>Refresh</span>
             </button>
             <button
               type="button"
               onClick={() => void handleLogout()}
-              className="flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-[#141418] px-3.5 text-xs font-semibold text-[#A1A1AA] transition hover:border-[#E06D53]/40 hover:text-[#FCA5A5]"
+              className="flex min-h-10 items-center gap-1.5 rounded-full border border-white/10 bg-[#18181B] px-3.5 text-xs font-semibold text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Switch Role</span>
@@ -529,7 +458,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
           </div>
         </div>
 
-        {/* Polar Tab Navigation */}
+        {/* Navigation Tabs */}
         <nav
           aria-label="Staff sections"
           className="mx-auto flex max-w-7xl gap-1.5 overflow-x-auto px-4 pb-3 no-scrollbar sm:px-6"
@@ -560,7 +489,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                 className={`flex min-h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-xs font-semibold transition ${
                   active
                     ? "bg-[#FAFAFA] text-[#09090B]"
-                    : "border border-white/[0.08] bg-[#141418] text-[#A1A1AA] hover:border-white/20 hover:text-[#FAFAFA]"
+                    : "border border-white/[0.08] bg-[#141417] text-[#A1A1AA] hover:border-white/20 hover:text-[#FAFAFA]"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" aria-hidden="true" />
@@ -572,7 +501,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
-        {/* Live Operations Pulse Strip */}
+        {/* Monochrome Floor Metrics */}
         <section
           aria-label="Floor metrics"
           className="mb-5 grid grid-cols-2 gap-3 sm:grid-cols-4 no-print"
@@ -592,7 +521,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
             <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
               Pending Rounds
             </p>
-            <p className="mt-1 tabular-nums text-xl font-semibold text-[#E5A93C]">
+            <p className="mt-1 tabular-nums text-xl font-semibold text-[#FAFAFA]">
               {pendingOrdersCount}
             </p>
           </div>
@@ -600,7 +529,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
             <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
               Open Assistance
             </p>
-            <p className="mt-1 tabular-nums text-xl font-semibold text-[#4ADE80]">
+            <p className="mt-1 tabular-nums text-xl font-semibold text-[#FAFAFA]">
               {openAssistCount}
             </p>
           </div>
@@ -617,16 +546,12 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
         {feedback && (
           <div
             role={feedback.type === "err" ? "alert" : "status"}
-            className={`mb-5 flex items-center gap-2 rounded-xl border px-4 py-3 text-sm no-print ${
-              feedback.type === "err"
-                ? "border-[#E06D53]/35 bg-[#E06D53]/10 text-[#FCA5A5]"
-                : "border-[#22C55E]/30 bg-[#22C55E]/10 text-[#86EFAC]"
-            }`}
+            className="mb-5 flex items-center gap-2 rounded-xl border border-white/15 bg-[#18181B] px-4 py-3 text-sm text-[#FAFAFA] no-print"
           >
             {feedback.type === "err" ? (
-              <AlertCircle className="h-4 w-4 shrink-0 text-[#E06D53]" />
+              <AlertCircle className="h-4 w-4 shrink-0 text-[#A1A1AA]" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#22C55E]" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-[#FAFAFA]" />
             )}
             <span>{feedback.text}</span>
           </div>
@@ -652,7 +577,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                       id="assist-table"
                       value={assistedSessionId}
                       onChange={(e) => setAssistedSessionId(e.target.value)}
-                      className="mt-1.5 min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs font-semibold text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
+                      className="mt-1.5 min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs font-semibold text-[#FAFAFA] focus:border-white/35 focus:outline-none"
                     >
                       {dashboard.tables
                         .filter((t) => t.activeSessionId && t.sessionStatus === "open")
@@ -674,7 +599,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                       id="assist-dish"
                       value={assistedItemId}
                       onChange={(e) => setAssistedItemId(e.target.value)}
-                      className="mt-1.5 min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs font-semibold text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
+                      className="mt-1.5 min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs font-semibold text-[#FAFAFA] focus:border-white/35 focus:outline-none"
                     >
                       {dashboard.menu.items
                         .filter((i) => i.isAvailable)
@@ -699,7 +624,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                       max={20}
                       value={assistedQty}
                       onChange={(e) => setAssistedQty(Math.max(1, Number(e.target.value)))}
-                      className="mt-1.5 min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs font-semibold text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
+                      className="mt-1.5 min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs font-semibold text-[#FAFAFA] focus:border-white/35 focus:outline-none"
                     />
                   </div>
                   <button
@@ -715,7 +640,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         "Assisted order created."
                       )
                     }
-                    className="flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#E5A93C] px-5 text-xs font-semibold text-[#09090B] transition hover:bg-[#F0B94E] disabled:opacity-50"
+                    className="flex min-h-10 items-center justify-center gap-1.5 rounded-full bg-[#FAFAFA] px-5 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7] disabled:opacity-50"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     <span>Add Assisted Order</span>
@@ -745,7 +670,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                             {order.submittedByLabel}
                           </p>
                         </div>
-                        <span className="rounded-full border border-white/10 bg-[#18181E] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#E5A93C]">
+                        <span className="rounded-full border border-white/12 bg-[#18181B] px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wide text-[#D4D4D8]">
                           {order.status.replace(/_/g, " ")}
                         </span>
                       </div>
@@ -758,7 +683,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                           >
                             <div>
                               <p className="font-semibold text-[#FAFAFA]">
-                                <span className="tabular-nums text-[#E5A93C]">
+                                <span className="tabular-nums text-[#A1A1AA]">
                                   {item.effectiveQuantity} ×{" "}
                                 </span>
                                 {item.displayName}
@@ -787,7 +712,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                                       "Cancellation request sent to manager."
                                     )
                                   }
-                                  className="shrink-0 rounded-full border border-white/10 bg-[#18181E] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] transition hover:border-[#E06D53]/40 hover:text-[#FCA5A5]"
+                                  className="shrink-0 rounded-full border border-white/10 bg-[#18181B] px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
                                 >
                                   Req. Cancel 1
                                 </button>
@@ -811,7 +736,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                                   `Round ${order.roundNumber} accepted and sent to kitchen.`
                                 )
                               }
-                              className="min-h-10 flex-1 rounded-full bg-[#22C55E] px-3 text-xs font-semibold text-[#09090B] transition hover:bg-[#4ADE80]"
+                              className="min-h-10 flex-1 rounded-full bg-[#FAFAFA] px-3 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
                             >
                               Approve &amp; Accept
                             </button>
@@ -829,7 +754,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                                   `Round ${order.roundNumber} rejected.`
                                 )
                               }
-                              className="min-h-10 rounded-full border border-[#E06D53]/45 bg-[#E06D53]/10 px-4 text-xs font-semibold text-[#FCA5A5] transition hover:bg-[#E06D53]/20"
+                              className="min-h-10 rounded-full border border-white/15 bg-[#18181B] px-4 text-xs font-semibold text-[#D4D4D8] transition hover:border-white/30 hover:text-[#FAFAFA]"
                             >
                               Reject
                             </button>
@@ -841,7 +766,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                             onChange={(e) =>
                               setRejectDrafts((p) => ({ ...p, [order.id]: e.target.value }))
                             }
-                            className="min-h-9 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs text-[#FAFAFA] placeholder:text-[#52525B] focus:border-[#E5A93C] focus:outline-none"
+                            className="min-h-9 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 text-xs text-[#FAFAFA] placeholder:text-[#52525B] focus:border-white/35 focus:outline-none"
                           />
                         </>
                       )}
@@ -869,7 +794,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                                     `Round ${order.roundNumber} marked preparing.`
                                   )
                                 }
-                                className="min-h-10 rounded-full bg-[#E5A93C] px-3 text-xs font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
+                                className="min-h-10 rounded-full border border-white/15 bg-[#18181B] px-3 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/30 hover:bg-[#27272A]"
                               >
                                 Start Preparing
                               </button>
@@ -883,7 +808,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                                   `Round ${order.roundNumber} ready to serve.`
                                 )
                               }
-                              className="min-h-10 rounded-full bg-[#22C55E] px-3 text-xs font-semibold text-[#09090B] transition hover:bg-[#4ADE80]"
+                              className="min-h-10 rounded-full bg-[#FAFAFA] px-3 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
                             >
                               Mark Ready to Serve
                             </button>
@@ -929,7 +854,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                 >
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-full bg-[#E5A93C] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#09090B]">
+                      <span className="rounded-full bg-[#FAFAFA] px-2.5 py-0.5 font-mono text-xs font-semibold text-[#09090B]">
                         {req.tableLabel}
                       </span>
                       <span className="text-sm font-semibold text-[#FAFAFA]">
@@ -937,7 +862,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         {req.quantity > 1 ? ` × ${req.quantity}` : ""}
                       </span>
                       {req.isEscalated && req.status === "requested" && (
-                        <span className="rounded-full bg-[#E06D53] px-2 py-0.5 font-mono text-[10px] font-bold text-white">
+                        <span className="rounded-full border border-white/30 bg-[#27272A] px-2 py-0.5 font-mono text-[10px] font-bold text-[#FAFAFA]">
                           ESCALATED
                         </span>
                       )}
@@ -964,7 +889,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                               `Acknowledged ${req.requestLabel} for ${req.tableLabel}.`
                             )
                           }
-                          className="min-h-10 rounded-full bg-[#E5A93C] px-4 text-xs font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
+                          className="min-h-10 rounded-full border border-white/15 bg-[#18181B] px-4 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/30 hover:bg-[#27272A]"
                         >
                           Acknowledge
                         </button>
@@ -979,7 +904,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                               "Marked in progress."
                             )
                           }
-                          className="min-h-10 rounded-full border border-white/12 bg-[#18181E] px-4 text-xs font-semibold text-[#FAFAFA]"
+                          className="min-h-10 rounded-full border border-white/12 bg-[#18181B] px-4 text-xs font-semibold text-[#D4D4D8] hover:text-[#FAFAFA]"
                         >
                           In Progress
                         </button>
@@ -994,7 +919,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                               `Completed ${req.requestLabel}.`
                             )
                           }
-                          className="min-h-10 rounded-full bg-[#22C55E] px-4 text-xs font-semibold text-[#09090B] transition hover:bg-[#4ADE80]"
+                          className="min-h-10 rounded-full bg-[#FAFAFA] px-4 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
                         >
                           Complete
                         </button>
@@ -1030,7 +955,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         {cr.initiatedByType}
                       </p>
                     </div>
-                    <span className="rounded-full border border-white/10 bg-[#18181E] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-[#FAFAFA]">
+                    <span className="rounded-full border border-white/10 bg-[#18181B] px-2.5 py-1 font-mono text-[11px] font-semibold uppercase text-[#FAFAFA]">
                       {cr.status}
                     </span>
                   </div>
@@ -1044,7 +969,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         onChange={(e) =>
                           setCancelNotes((p) => ({ ...p, [cr.id]: e.target.value }))
                         }
-                        className="min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-xs text-[#FAFAFA] placeholder:text-[#52525B] focus:border-[#E5A93C] focus:outline-none"
+                        className="min-h-10 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 text-xs text-[#FAFAFA] placeholder:text-[#52525B] focus:border-white/35 focus:outline-none"
                       />
                       <div className="flex gap-2">
                         <button
@@ -1059,7 +984,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                               "Cancellation approved and bill updated."
                             )
                           }
-                          className="min-h-10 rounded-full bg-[#22C55E] px-4 text-xs font-semibold text-[#09090B]"
+                          className="min-h-10 rounded-full bg-[#FAFAFA] px-4 text-xs font-semibold text-[#09090B]"
                         >
                           Approve Cancellation
                         </button>
@@ -1077,7 +1002,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                               "Cancellation rejected."
                             )
                           }
-                          className="min-h-10 rounded-full border border-[#E06D53]/45 bg-[#E06D53]/10 px-4 text-xs font-semibold text-[#FCA5A5]"
+                          className="min-h-10 rounded-full border border-white/15 bg-[#18181B] px-4 text-xs font-semibold text-[#D4D4D8] hover:text-[#FAFAFA]"
                         >
                           Reject
                         </button>
@@ -1086,7 +1011,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                   )}
 
                   {cr.status === "pending" && !can("cancellation:decide") && (
-                    <p className="mt-2.5 text-xs font-medium text-[#FCA5A5]">
+                    <p className="mt-2.5 text-xs font-medium text-[#A1A1AA]">
                       Manager authorisation is required to approve or reject cancellations.
                     </p>
                   )}
@@ -1115,10 +1040,10 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                     <span
                       className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase ${
                         t.sessionStatus === "closed"
-                          ? "border-white/10 bg-white/[0.04] text-[#71717A]"
+                          ? "border-white/[0.08] bg-white/[0.03] text-[#71717A]"
                           : t.sessionStatus === "settled"
-                            ? "border-[#22C55E]/30 bg-[#22C55E]/15 text-[#4ADE80]"
-                            : "border-[#E5A93C]/30 bg-[#E5A93C]/15 text-[#E5A93C]"
+                            ? "border-white bg-[#FAFAFA] text-[#09090B]"
+                            : "border-white/25 bg-white/10 text-[#FAFAFA]"
                       }`}
                     >
                       {t.sessionStatus.replace(/_/g, " ")}
@@ -1139,9 +1064,9 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         <button
                           type="button"
                           onClick={() => setPrintingSessionId(t.activeSessionId)}
-                          className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-full border border-white/12 bg-[#18181E] px-3 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25"
+                          className="inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-full border border-white/12 bg-[#18181B] px-3 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25"
                         >
-                          <Printer className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
+                          <Printer className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
                           <span>View &amp; Print Bill</span>
                         </button>
                       )}
@@ -1192,7 +1117,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                                   `Offline payment recorded for ${t.displayLabel}.`
                                 )
                               }
-                              className="min-h-9 rounded-full bg-[#22C55E] px-3.5 text-xs font-semibold text-[#09090B]"
+                              className="min-h-9 rounded-full bg-[#FAFAFA] px-3.5 text-xs font-semibold text-[#09090B]"
                             >
                               Record Paid
                             </button>
@@ -1212,7 +1137,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                                   `${t.displayLabel} reopened for additional orders.`
                                 )
                               }
-                              className="min-h-9 flex-1 rounded-full border border-[#E5A93C]/45 px-2.5 text-xs font-semibold text-[#E5A93C]"
+                              className="min-h-9 flex-1 rounded-full border border-white/15 bg-[#18181B] px-2.5 text-xs font-semibold text-[#FAFAFA]"
                             >
                               Reopen
                             </button>
@@ -1245,7 +1170,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                               `Fresh dining session opened for ${t.displayLabel}.`
                             )
                           }
-                          className="min-h-10 w-full rounded-full bg-[#E5A93C] px-3 text-xs font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
+                          className="min-h-10 w-full rounded-full bg-[#FAFAFA] px-3 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
                         >
                           Open Dining Session
                         </button>
@@ -1259,7 +1184,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                     <Link
                       href={`/r/${dashboard.restaurant.slug}/t/${t.qrToken}`}
                       target="_blank"
-                      className="text-xs font-semibold text-[#E5A93C] hover:underline"
+                      className="text-xs font-semibold text-[#D4D4D8] hover:text-[#FAFAFA] hover:underline"
                     >
                       Open Table Link →
                     </Link>
@@ -1300,14 +1225,14 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                   className="polar-card flex flex-col items-center justify-between rounded-2xl p-5 text-center break-inside-avoid print:border print:border-[#D4D4D8] print:bg-white print:text-black"
                 >
                   <div className="w-full border-b border-white/[0.07] pb-3 print:border-[#E4E4E7]">
-                    <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#22C55E] print:text-[#15803D]">
+                    <div className="flex items-center justify-center gap-1.5 text-xs font-semibold text-[#D4D4D8] print:text-black">
                       <VegMark className="h-3.5 w-3.5" />
                       <span>Pure Vegetarian</span>
                     </div>
                     <h3 className="font-editorial mt-1.5 text-2xl font-semibold text-[#FAFAFA] print:text-black">
                       {dashboard.restaurant.name}
                     </h3>
-                    <p className="mt-1 font-mono text-xs font-bold uppercase tracking-widest text-[#E5A93C] print:text-[#9A3412]">
+                    <p className="mt-1 font-mono text-xs font-bold uppercase tracking-widest text-[#A1A1AA] print:text-[#52525B]">
                       {card.displayLabel}
                     </p>
                   </div>
@@ -1334,9 +1259,9 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                     <a
                       href={card.pngDataUrl}
                       download={`classic-foods-table-${card.tableNumber}.png`}
-                      className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-white/12 bg-[#18181E] px-3 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25"
+                      className="flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full border border-white/12 bg-[#18181B] px-3 text-xs font-semibold text-[#FAFAFA] transition hover:border-white/25"
                     >
-                      <Download className="h-3.5 w-3.5 text-[#E5A93C]" aria-hidden="true" />
+                      <Download className="h-3.5 w-3.5 text-[#A1A1AA]" aria-hidden="true" />
                       <span>PNG</span>
                     </a>
                     <button
@@ -1349,7 +1274,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         );
                         if (ok) await loadQrCards();
                       }}
-                      className="flex min-h-10 items-center justify-center gap-1 rounded-full border border-white/12 bg-[#18181E] px-3.5 text-xs font-semibold text-[#A1A1AA] transition hover:border-[#E5A93C]/40 hover:text-[#E5A93C]"
+                      className="flex min-h-10 items-center justify-center gap-1 rounded-full border border-white/12 bg-[#18181B] px-3.5 text-xs font-semibold text-[#A1A1AA] transition hover:border-white/25 hover:text-[#FAFAFA]"
                     >
                       <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>Rotate</span>
@@ -1389,7 +1314,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         "Tax settings updated."
                       )
                     }
-                    className="h-5 w-5 accent-[#E5A93C]"
+                    className="h-5 w-5 accent-white"
                   />
                 </label>
 
@@ -1413,7 +1338,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                         "Contact visibility updated."
                       )
                     }
-                    className="h-5 w-5 accent-[#E5A93C]"
+                    className="h-5 w-5 accent-white"
                   />
                 </label>
               </div>
@@ -1438,7 +1363,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                       }
                       className={`min-h-8 rounded-full px-3 font-semibold ${
                         opt.isEnabled
-                          ? "bg-[#22C55E]/15 text-[#4ADE80]"
+                          ? "bg-[#FAFAFA] text-[#09090B]"
                           : "bg-white/[0.06] text-[#71717A]"
                       }`}
                     >
@@ -1477,8 +1402,8 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                       }
                       className={`min-h-8 shrink-0 rounded-full px-3 font-semibold ${
                         item.isAvailable
-                          ? "bg-[#22C55E]/15 text-[#4ADE80]"
-                          : "bg-[#E06D53]/15 text-[#FCA5A5]"
+                          ? "bg-[#FAFAFA] text-[#09090B]"
+                          : "bg-white/[0.06] text-[#71717A]"
                       }`}
                     >
                       {item.isAvailable ? "Available" : "Sold Out"}
@@ -1522,10 +1447,10 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
             aria-label={`Bill preview for ${printTable.displayLabel}`}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-xs print:static print:bg-white print:p-0"
           >
-            <div className="w-full max-w-md rounded-3xl border border-white/12 bg-[#121216] p-6 text-[#FAFAFA] shadow-2xl print:border-0 print:bg-white print:text-black print:shadow-none">
+            <div className="w-full max-w-md rounded-3xl border border-white/12 bg-[#111113] p-6 text-[#FAFAFA] shadow-2xl print:border-0 print:bg-white print:text-black print:shadow-none">
               <div className="flex items-start justify-between gap-3 border-b border-white/[0.08] pb-3.5 print:border-[#E4E4E7]">
                 <div>
-                  <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#22C55E] print:text-[#15803D]">
+                  <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.14em] text-[#D4D4D8] print:text-black">
                     <VegMark className="h-3 w-3" />
                     Pure Vegetarian
                   </p>
@@ -1594,7 +1519,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                 </div>
                 <div className="flex justify-between text-sm font-bold text-[#FAFAFA] print:text-black">
                   <span>Bill Total (incl. GST &amp; adjustments)</span>
-                  <span className="tabular-nums text-[#E5A93C] print:text-black">
+                  <span className="tabular-nums text-[#FAFAFA] print:text-black">
                     {formatRupees(printTable.totalPaise)}
                   </span>
                 </div>
@@ -1607,7 +1532,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#E5A93C] px-4 text-xs font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
+                  className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-full bg-[#FAFAFA] px-4 text-xs font-semibold text-[#09090B] transition hover:bg-[#E4E4E7]"
                 >
                   <Printer className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Print Bill</span>
@@ -1615,7 +1540,7 @@ export function StaffConsole({ initialTab }: { initialTab?: string }) {
                 <button
                   type="button"
                   onClick={() => setPrintingSessionId(null)}
-                  className="min-h-10 rounded-full border border-white/12 bg-[#18181E] px-5 text-xs font-semibold text-[#FAFAFA]"
+                  className="min-h-10 rounded-full border border-white/12 bg-[#18181B] px-5 text-xs font-semibold text-[#FAFAFA]"
                 >
                   Done
                 </button>
