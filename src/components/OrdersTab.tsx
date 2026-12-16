@@ -36,47 +36,85 @@ function StatusLabel({ status }: { status: OrderStatus }) {
   > = {
     awaiting_approval: {
       label: "Awaiting staff approval",
-      classes: "text-[#92400E]",
-      icon: <Clock className="h-3.5 w-3.5" aria-hidden="true" />,
+      classes: "border-[#E5A93C]/30 bg-[#E5A93C]/12 text-[#FCD34D]",
+      icon: <Clock className="h-3 w-3" aria-hidden="true" />,
     },
     accepted: {
       label: "Accepted",
-      classes: "text-[#2E6B47]",
-      icon: <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />,
+      classes: "border-[#22C55E]/30 bg-[#22C55E]/12 text-[#4ADE80]",
+      icon: <CheckCircle2 className="h-3 w-3" aria-hidden="true" />,
     },
     preparing: {
       label: "Preparing in kitchen",
-      classes: "text-[#A33D27]",
-      icon: <ChefHat className="h-3.5 w-3.5" aria-hidden="true" />,
+      classes: "border-[#E5A93C]/35 bg-[#E5A93C]/15 text-[#E5A93C]",
+      icon: <ChefHat className="h-3 w-3" aria-hidden="true" />,
     },
     ready_to_serve: {
       label: "Ready to serve",
-      classes: "text-[#2E6B47]",
-      icon: <Utensils className="h-3.5 w-3.5" aria-hidden="true" />,
+      classes: "border-[#22C55E]/35 bg-[#22C55E]/15 text-[#4ADE80]",
+      icon: <Utensils className="h-3 w-3" aria-hidden="true" />,
     },
     served: {
       label: "Served",
-      classes: "text-[#24231F]",
-      icon: <CheckCircle2 className="h-3.5 w-3.5 text-[#2E6B47]" aria-hidden="true" />,
+      classes: "border-white/15 bg-white/[0.06] text-[#FAFAFA]",
+      icon: <CheckCircle2 className="h-3 w-3 text-[#22C55E]" aria-hidden="true" />,
     },
     rejected: {
       label: "Rejected",
-      classes: "text-[#8C3320]",
-      icon: <XCircle className="h-3.5 w-3.5" aria-hidden="true" />,
+      classes: "border-[#E06D53]/35 bg-[#E06D53]/12 text-[#FCA5A5]",
+      icon: <XCircle className="h-3 w-3" aria-hidden="true" />,
     },
     cancelled: {
       label: "Cancelled",
-      classes: "text-[#5C5850]",
-      icon: <Ban className="h-3.5 w-3.5" aria-hidden="true" />,
+      classes: "border-white/10 bg-white/[0.04] text-[#A1A1AA]",
+      icon: <Ban className="h-3 w-3" aria-hidden="true" />,
     },
   };
 
   const c = config[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 text-xs font-semibold ${c.classes}`}>
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${c.classes}`}
+    >
       {c.icon}
       <span>{c.label}</span>
     </span>
+  );
+}
+
+const KITCHEN_STEPS: Array<{ key: OrderStatus; label: string }> = [
+  { key: "accepted", label: "Accepted" },
+  { key: "preparing", label: "Preparing" },
+  { key: "ready_to_serve", label: "Ready" },
+  { key: "served", label: "Served" },
+];
+
+function KitchenStepper({ status }: { status: OrderStatus }) {
+  const activeIdx = KITCHEN_STEPS.findIndex((s) => s.key === status);
+  if (activeIdx === -1) return null;
+
+  return (
+    <div className="mt-3 grid grid-cols-4 gap-1.5" aria-label="Kitchen progress">
+      {KITCHEN_STEPS.map((step, idx) => {
+        const done = idx <= activeIdx;
+        return (
+          <div key={step.key} className="space-y-1">
+            <div
+              className={`h-1 rounded-full transition ${
+                done ? "bg-[#22C55E]" : "bg-white/[0.08]"
+              }`}
+            />
+            <p
+              className={`text-[10px] font-medium ${
+                done ? "text-[#FAFAFA]" : "text-[#71717A]"
+              }`}
+            >
+              {step.label}
+            </p>
+          </div>
+        );
+      })}
+    </div>
   );
 }
 
@@ -129,12 +167,10 @@ export function OrdersTab({
 
   return (
     <div className="space-y-5 pb-6">
-      <div className="flex items-baseline justify-between gap-3 border-b border-[#E8E2D5] pb-3">
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3.5">
         <div>
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-[#24231F]">
-            Table Orders
-          </h2>
-          <p className="mt-0.5 text-xs text-[#5C5850]">
+          <h2 className="text-2xl font-semibold tracking-tight text-[#FAFAFA]">Table Orders</h2>
+          <p className="mt-0.5 text-xs text-[#A1A1AA]">
             Live kitchen status for every round ordered.
           </p>
         </div>
@@ -142,7 +178,7 @@ export function OrdersTab({
           <button
             type="button"
             onClick={onBrowseMenu}
-            className="flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap px-2 text-xs font-semibold text-[#A33D27] transition hover:text-[#8C3320]"
+            className="flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#E5A93C]/35 bg-[#E5A93C]/10 px-3.5 text-xs font-semibold text-[#E5A93C] transition hover:bg-[#E5A93C] hover:text-[#09090B]"
           >
             <Plus className="h-3.5 w-3.5" aria-hidden="true" />
             <span>Add dishes</span>
@@ -151,32 +187,29 @@ export function OrdersTab({
       </div>
 
       {orders.length === 0 ? (
-        <div className="py-10 text-center">
-          <p className="font-display text-lg font-medium text-[#24231F]">No orders sent yet</p>
-          <p className="mt-1 text-sm text-[#5C5850]">
+        <div className="polar-card rounded-2xl p-8 text-center">
+          <p className="text-lg font-semibold text-[#FAFAFA]">No orders sent yet</p>
+          <p className="mt-1.5 text-sm text-[#A1A1AA]">
             Browse the menu, add dishes to your table cart, and send your first round.
           </p>
           <button
             type="button"
             onClick={onBrowseMenu}
-            className="mt-5 min-h-11 rounded-full bg-[#A33D27] px-6 py-2.5 text-sm font-semibold text-white"
+            className="mt-5 min-h-11 rounded-full bg-[#E5A93C] px-6 py-2.5 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E]"
           >
             Browse menu
           </button>
         </div>
       ) : (
-        <div className="space-y-6">
+        <div className="grid gap-4 md:grid-cols-2 md:items-start">
           {orders.map((order) => (
-            <article
-              key={order.id}
-              className="rounded-2xl bg-[#FFFFFF] p-4 shadow-[0_1px_2px_rgba(36,35,31,0.04)]"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECE6D8] pb-3">
+            <article key={order.id} className="polar-card overflow-hidden rounded-2xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-3.5">
                 <div>
-                  <span className="font-display text-lg font-semibold text-[#24231F]">
+                  <span className="text-lg font-semibold tracking-tight text-[#FAFAFA]">
                     Round {order.roundNumber}
                   </span>
-                  <p className="text-xs text-[#5C5850]">
+                  <p className="mt-0.5 font-mono text-[11px] text-[#A1A1AA]">
                     {order.submittedByLabel} ·{" "}
                     {new Date(order.createdAt + "Z").toLocaleTimeString([], {
                       hour: "2-digit",
@@ -187,9 +220,14 @@ export function OrdersTab({
                 <StatusLabel status={order.status} />
               </div>
 
+              <KitchenStepper status={order.status} />
+
               {order.status === "rejected" && (
-                <div role="status" className="mt-3 flex items-start gap-2 text-xs text-[#8C3320]">
-                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                <div
+                  role="status"
+                  className="mt-3 flex items-start gap-2 rounded-xl border border-[#E06D53]/30 bg-[#E06D53]/10 p-3 text-xs text-[#FCA5A5]"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#E06D53]" aria-hidden="true" />
                   <div>
                     <p className="font-semibold">
                       Not accepted by restaurant (not added to your bill)
@@ -199,7 +237,7 @@ export function OrdersTab({
                 </div>
               )}
 
-              <ul className="mt-3 divide-y divide-[#ECE6D8]">
+              <ul className="mt-3.5 divide-y divide-white/[0.06]">
                 {order.items.map((item) => {
                   const pendingCancelQty = item.cancellations
                     .filter((c) => c.status === "pending")
@@ -210,31 +248,31 @@ export function OrdersTab({
                     item.effectiveQuantity - pendingCancelQty > 0;
 
                   return (
-                    <li key={item.id} className="py-3 first:pt-0 last:pb-0">
+                    <li key={item.id} className="py-3.5 first:pt-0 last:pb-0">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-semibold text-[#24231F]">
-                            <span className="tabular-nums">{item.quantity} × </span>
+                          <p className="text-sm font-semibold text-[#FAFAFA]">
+                            <span className="tabular-nums text-[#E5A93C]">{item.quantity} × </span>
                             {item.displayName}
                             {item.variantName ? ` (${item.variantName})` : ""}
                           </p>
                           {item.cancelledQuantity > 0 && (
-                            <p className="mt-0.5 text-xs text-[#5C5850]">
+                            <p className="mt-0.5 text-xs text-[#A1A1AA]">
                               {item.cancelledQuantity} cancelled · {item.effectiveQuantity} active
                             </p>
                           )}
                           {item.specialInstructions && (
-                            <p className="mt-0.5 text-xs italic text-[#5C5850]">
+                            <p className="mt-0.5 text-xs italic text-[#A1A1AA]">
                               Note: {item.specialInstructions}
                             </p>
                           )}
-                          <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                          <div className="mt-2 flex flex-wrap items-center gap-2.5">
                             <StatusLabel status={item.status} />
                             {canRequestCancel && (
                               <button
                                 type="button"
                                 onClick={() => openCancelModal(item)}
-                                className="min-h-8 text-xs font-medium text-[#5C5850] underline decoration-[#CFC5AA] underline-offset-4 transition hover:text-[#A33D27]"
+                                className="min-h-8 rounded-full border border-white/10 bg-[#18181E] px-3 text-[11px] font-medium text-[#A1A1AA] transition hover:border-[#E06D53]/40 hover:text-[#FCA5A5]"
                               >
                                 Request cancellation
                               </button>
@@ -242,7 +280,7 @@ export function OrdersTab({
                           </div>
                         </div>
 
-                        <span className="tabular-nums text-sm font-semibold text-[#24231F]">
+                        <span className="tabular-nums text-sm font-semibold text-[#FAFAFA]">
                           {order.status === "rejected" || item.status === "cancelled"
                             ? "₹0"
                             : formatRupees(item.unitPricePaise * item.effectiveQuantity)}
@@ -250,16 +288,16 @@ export function OrdersTab({
                       </div>
 
                       {item.cancellations.length > 0 && (
-                        <div className="mt-2 space-y-1 pl-3 border-l-2 border-[#E8E2D5]">
+                        <div className="mt-2.5 space-y-1.5 border-l-2 border-white/15 pl-3">
                           {item.cancellations.map((cr) => (
                             <div
                               key={cr.id}
                               className={`py-0.5 text-xs ${
                                 cr.status === "pending"
-                                  ? "text-[#92400E]"
+                                  ? "text-[#FCD34D]"
                                   : cr.status === "approved"
-                                    ? "text-[#2E6B47]"
-                                    : "text-[#8C3320]"
+                                    ? "text-[#4ADE80]"
+                                    : "text-[#FCA5A5]"
                               }`}
                             >
                               <p className="font-semibold">
@@ -271,7 +309,7 @@ export function OrdersTab({
                                     : "Rejected by manager"}
                               </p>
                               {cr.decisionNote && (
-                                <p className="mt-0.5 text-[#5C5850]">
+                                <p className="mt-0.5 text-[#A1A1AA]">
                                   Manager note: {cr.decisionNote}
                                 </p>
                               )}
@@ -288,7 +326,7 @@ export function OrdersTab({
         </div>
       )}
 
-      {/* Minimal Cancellation Request Modal */}
+      {/* Cancellation Request Modal */}
       <Dialog.Root
         open={Boolean(cancelTarget)}
         onOpenChange={(open) => {
@@ -296,14 +334,14 @@ export function OrdersTab({
         }}
       >
         <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/40" />
-          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-2xl bg-[#FAF8F3] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+          <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs" />
+          <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-3xl border border-white/10 bg-[#121216] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <Dialog.Title className="font-display text-lg font-semibold text-[#24231F]">
+                <Dialog.Title className="text-lg font-semibold text-[#FAFAFA]">
                   Request Item Cancellation
                 </Dialog.Title>
-                <Dialog.Description className="mt-0.5 text-xs text-[#5C5850]">
+                <Dialog.Description className="mt-0.5 text-xs text-[#A1A1AA]">
                   Sent to the manager for approval · {cancelTarget?.displayName}
                 </Dialog.Description>
               </div>
@@ -311,7 +349,7 @@ export function OrdersTab({
                 <button
                   type="button"
                   aria-label="Close cancellation dialog"
-                  className="flex h-10 w-10 items-center justify-center rounded-full text-[#5C5850] hover:bg-[#F2EDE2]"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/10 bg-[#18181E] text-[#A1A1AA] hover:text-[#FAFAFA]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -323,7 +361,7 @@ export function OrdersTab({
                 <div>
                   <label
                     htmlFor="cancel-qty"
-                    className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
                   >
                     Quantity to cancel
                   </label>
@@ -331,7 +369,7 @@ export function OrdersTab({
                     id="cancel-qty"
                     value={cancelQty}
                     onChange={(e) => setCancelQty(Number(e.target.value))}
-                    className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2 text-sm font-medium text-[#24231F] focus:border-[#A33D27] focus:outline-none"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-sm font-medium text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
                   >
                     {Array.from(
                       {
@@ -355,7 +393,7 @@ export function OrdersTab({
                 <div>
                   <label
                     htmlFor="cancel-reason"
-                    className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
                   >
                     Reason
                   </label>
@@ -363,7 +401,7 @@ export function OrdersTab({
                     id="cancel-reason"
                     value={reasonCode}
                     onChange={(e) => setReasonCode(e.target.value)}
-                    className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2 text-sm font-medium text-[#24231F] focus:border-[#A33D27] focus:outline-none"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-sm font-medium text-[#FAFAFA] focus:border-[#E5A93C] focus:outline-none"
                   >
                     {CANCELLATION_REASONS.map((r) => (
                       <option key={r.code} value={r.code}>
@@ -376,9 +414,10 @@ export function OrdersTab({
                 <div>
                   <label
                     htmlFor="cancel-note"
-                    className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
                   >
-                    Additional details <span className="font-normal normal-case">(optional)</span>
+                    Additional details{" "}
+                    <span className="font-normal normal-case text-[#71717A]">(optional)</span>
                   </label>
                   <input
                     id="cancel-note"
@@ -387,12 +426,12 @@ export function OrdersTab({
                     placeholder="Optional note for the manager"
                     value={reasonNote}
                     onChange={(e) => setReasonNote(e.target.value)}
-                    className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2 text-sm text-[#24231F] focus:border-[#A33D27] focus:outline-none"
+                    className="mt-1.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3 py-2 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-[#E5A93C] focus:outline-none"
                   />
                 </div>
 
                 {cancelError && (
-                  <p role="alert" className="text-sm font-medium text-[#A33D27]">
+                  <p role="alert" className="text-sm font-medium text-[#FCA5A5]">
                     {cancelError}
                   </p>
                 )}
@@ -401,7 +440,7 @@ export function OrdersTab({
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="min-h-12 w-full rounded-full bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white hover:bg-[#8C3320] disabled:opacity-50"
+                    className="min-h-12 w-full rounded-full bg-[#E5A93C] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E] disabled:opacity-50"
                   >
                     {submitting ? "Sending request..." : "Send cancellation request"}
                   </button>

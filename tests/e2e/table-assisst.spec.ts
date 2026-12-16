@@ -15,9 +15,44 @@ test.describe("Table Assiisst — Classic Foods Mobile & End-to-End Pilot", () =
 
     // Assisted entry on Table 2 (without phone number)
     await page.goto(TABLE_2_URL);
+    await expect(page.getByRole("button", { name: /Continue to menu/i })).toBeVisible();
     await page.screenshot({ path: "test-results/entry-360px.png" });
     await page.getByRole("button", { name: /Continue without mobile number/i }).click();
     await expect(page.getByPlaceholder(/Search dishes/i)).toBeVisible();
+  });
+
+  test("laptop layout proportions and zero horizontal overflow across landing, entry, menu, and staff login", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 1280, height: 820 });
+
+    await page.goto("/");
+    await expect(page.getByText(/Scan in, dine together/i)).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    ).toBe(false);
+    await page.screenshot({ path: "test-results/home-laptop.png" });
+
+    await page.goto("/staff");
+    await expect(page.getByRole("heading", { name: "Staff Control Panel" })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    ).toBe(false);
+    await page.screenshot({ path: "test-results/staff-login-laptop.png" });
+
+    await page.goto(TABLE_2_URL);
+    await expect(page.getByRole("button", { name: /Continue to menu/i })).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    ).toBe(false);
+    await page.screenshot({ path: "test-results/entry-laptop.png" });
+
+    await page.getByRole("button", { name: /Continue without mobile number/i }).click();
+    await expect(page.getByPlaceholder(/Search dishes/i)).toBeVisible();
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth)
+    ).toBe(false);
+    await page.screenshot({ path: "test-results/menu-laptop.png" });
   });
 
   test("complete multi-phone + staff RBAC + kitchen + assistance + cancellation + billing + session isolation", async ({

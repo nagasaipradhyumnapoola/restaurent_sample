@@ -19,6 +19,13 @@ interface Props {
   disabled?: boolean;
 }
 
+const INDIAN_PREP_CHIPS = [
+  "Less spicy",
+  "No onion / garlic",
+  "Extra crispy",
+  "Serve piping hot",
+];
+
 export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: Props) {
   const [selectedVariantId, setSelectedVariantId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -40,6 +47,20 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
   const activePrice = activeVariant ? activeVariant.pricePaise : item.pricePaise;
   const activeSource = activeVariant ? activeVariant.priceSource : item.priceSource;
 
+  function toggleChip(chip: string) {
+    setInstructions((prev) => {
+      const parts = prev
+        .split(",")
+        .map((p) => p.trim())
+        .filter(Boolean);
+      const exists = parts.some((p) => p.toLowerCase() === chip.toLowerCase());
+      const next = exists
+        ? parts.filter((p) => p.toLowerCase() !== chip.toLowerCase())
+        : [...parts, chip];
+      return next.join(", ").slice(0, 140);
+    });
+  }
+
   async function handleConfirm() {
     if (!item) return;
     setSaving(true);
@@ -59,21 +80,21 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-[#24231F]/40" />
-        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-2xl bg-[#FAF8F3] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-2xl">
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs" />
+        <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl border border-white/10 bg-[#121216] p-6 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-2xl focus:outline-none sm:bottom-auto sm:top-1/2 sm:-translate-y-1/2 sm:rounded-3xl">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="flex items-center gap-2 text-xs text-[#5C5850]">
+              <div className="flex items-center gap-2 text-xs text-[#A1A1AA]">
                 <VegMark className="h-3.5 w-3.5" />
                 <span>
                   {activeSource === "swiggy_indexed" ? "Swiggy-indexed price" : "Indicative price"}
                 </span>
               </div>
-              <Dialog.Title className="font-display mt-2 text-2xl font-semibold text-[#24231F]">
+              <Dialog.Title className="mt-2 text-2xl font-semibold tracking-tight text-[#FAFAFA]">
                 {item.displayName}
               </Dialog.Title>
               {item.description && (
-                <Dialog.Description className="mt-1 text-sm leading-relaxed text-[#5C5850]">
+                <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-[#A1A1AA]">
                   {item.description}
                 </Dialog.Description>
               )}
@@ -82,7 +103,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               <button
                 type="button"
                 aria-label="Close dish details"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[#5C5850] hover:bg-[#F2EDE2] hover:text-[#24231F]"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/10 bg-[#18181E] text-[#A1A1AA] hover:text-[#FAFAFA]"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -91,17 +112,19 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
 
           {item.variants.length > 0 && (
             <fieldset className="mt-6">
-              <legend className="text-xs font-semibold uppercase tracking-wider text-[#5C5850]">
+              <legend className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
                 Choose portion size
               </legend>
-              <div className="mt-2 divide-y divide-[#ECE6D8] border-y border-[#ECE6D8]">
+              <div className="mt-2.5 space-y-2">
                 {item.variants.map((variant) => {
                   const selected = variant.id === selectedVariantId;
                   return (
                     <label
                       key={variant.id}
-                      className={`flex min-h-12 cursor-pointer items-center justify-between px-2 py-3 transition ${
-                        selected ? "bg-[#F2EDE2]/70" : "hover:bg-[#F2EDE2]/40"
+                      className={`flex min-h-12 cursor-pointer items-center justify-between rounded-xl border px-3.5 py-3 transition ${
+                        selected
+                          ? "border-[#E5A93C] bg-[#E5A93C]/10"
+                          : "border-white/[0.08] bg-[#09090B] hover:border-white/20"
                       } ${!variant.isAvailable ? "opacity-50" : ""}`}
                     >
                       <span className="flex items-center gap-3">
@@ -111,14 +134,14 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
                           checked={selected}
                           disabled={!variant.isAvailable}
                           onChange={() => setSelectedVariantId(variant.id)}
-                          className="h-4 w-4 accent-[#A33D27]"
+                          className="h-4 w-4 accent-[#E5A93C]"
                         />
-                        <span className="text-sm font-semibold text-[#24231F]">
+                        <span className="text-sm font-semibold text-[#FAFAFA]">
                           {variant.name}
                           {!variant.isAvailable && " (Unavailable)"}
                         </span>
                       </span>
-                      <span className="tabular-nums text-sm font-semibold text-[#24231F]">
+                      <span className="tabular-nums text-sm font-semibold text-[#FAFAFA]">
                         {formatRupees(variant.pricePaise)}
                       </span>
                     </label>
@@ -131,10 +154,31 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
           <div className="mt-6">
             <label
               htmlFor="dish-instructions"
-              className="block text-xs font-semibold uppercase tracking-wider text-[#5C5850]"
+              className="block text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]"
             >
-              Preparation note <span className="font-normal normal-case">(optional)</span>
+              Preparation note <span className="font-normal normal-case text-[#71717A]">(optional)</span>
             </label>
+
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {INDIAN_PREP_CHIPS.map((chip) => {
+                const active = instructions.toLowerCase().includes(chip.toLowerCase());
+                return (
+                  <button
+                    key={chip}
+                    type="button"
+                    onClick={() => toggleChip(chip)}
+                    className={`min-h-8 rounded-full border px-3 text-[11px] font-medium transition ${
+                      active
+                        ? "border-[#E5A93C] bg-[#E5A93C]/15 text-[#E5A93C]"
+                        : "border-white/10 bg-[#18181E] text-[#A1A1AA] hover:text-[#FAFAFA]"
+                    }`}
+                  >
+                    {chip}
+                  </button>
+                );
+              })}
+            </div>
+
             <input
               id="dish-instructions"
               type="text"
@@ -142,31 +186,31 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               placeholder="e.g. Less spicy, serve hot"
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              className="mt-1 min-h-11 w-full border-b border-[#CFC5AA] bg-transparent py-2.5 text-base text-[#24231F] placeholder:text-[#5C5850]/50 focus:border-[#A33D27] focus:outline-none"
+              className="mt-2.5 min-h-11 w-full rounded-xl border border-white/10 bg-[#09090B] px-3.5 py-2.5 text-sm text-[#FAFAFA] placeholder:text-[#52525B] focus:border-[#E5A93C] focus:outline-none"
             />
-            <p className="mt-1.5 text-[11px] text-[#5C5850]">
+            <p className="mt-1.5 text-[11px] text-[#71717A]">
               Subject to kitchen feasibility upon staff approval.
             </p>
           </div>
 
-          <div className="mt-6 flex items-center justify-between gap-4 pt-2">
-            <div className="inline-flex items-center rounded-full bg-[#F2EDE2]">
+          <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
+            <div className="inline-flex items-center rounded-full border border-white/10 bg-[#18181E]">
               <button
                 type="button"
                 aria-label="Decrease quantity"
                 onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                className="flex h-11 w-10 items-center justify-center rounded-l-full text-[#24231F] hover:bg-[#E8E2D5]"
+                className="flex h-11 w-10 items-center justify-center rounded-l-full text-[#FAFAFA] hover:bg-white/[0.06]"
               >
                 <Minus className="h-4 w-4" />
               </button>
-              <span className="tabular-nums min-w-7 text-center text-sm font-semibold">
+              <span className="tabular-nums min-w-7 text-center text-sm font-semibold text-[#FAFAFA]">
                 {quantity}
               </span>
               <button
                 type="button"
                 aria-label="Increase quantity"
                 onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                className="flex h-11 w-10 items-center justify-center rounded-r-full text-[#24231F] hover:bg-[#E8E2D5]"
+                className="flex h-11 w-10 items-center justify-center rounded-r-full text-[#FAFAFA] hover:bg-white/[0.06]"
               >
                 <Plus className="h-4 w-4" />
               </button>
@@ -176,7 +220,7 @@ export function DishDetailSheet({ item, open, onOpenChange, onAdd, disabled }: P
               type="button"
               disabled={disabled || saving || !item.isAvailable}
               onClick={() => void handleConfirm()}
-              className="min-h-12 flex-1 rounded-full bg-[#A33D27] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#8C3320] disabled:opacity-50"
+              className="min-h-12 flex-1 rounded-full bg-[#E5A93C] px-5 py-3 text-sm font-semibold text-[#09090B] transition hover:bg-[#F0B94E] disabled:opacity-50"
             >
               {saving
                 ? "Adding..."

@@ -11,14 +11,14 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Classic Foods — Table Assiisst",
   description:
-    "Digital dining and table assistance for Classic Foods, Dharga Road, Pallavaram, Chennai.",
+    "Table-side dining OS for Classic Foods, Dharga Road, Pallavaram, Chennai. Pure Vegetarian.",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#FAF8F3",
+  themeColor: "#09090B",
 };
 
 export default function RootLayout({
@@ -27,8 +27,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body className="min-h-dvh bg-[#FAF8F3] text-[#24231F] antialiased selection:bg-[#A33D27]/15 selection:text-[#24231F]">
+    <html lang="en" className="dark">
+      <body className="min-h-dvh bg-[#09090B] text-[#FAFAFA] antialiased selection:bg-[#E5A93C]/25 selection:text-[#FAFAFA]">
         {children}
       </body>
     </html>
